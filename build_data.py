@@ -105,6 +105,7 @@ def read_project(folder):
 
     return {
         "name": folder.name,
+        "path": f"{PROJECT_DIR}/{folder.name}",
         "goal": clean(goal),
         "due": due,
         "dueIsSuggestion": due_is_suggestion,
@@ -150,6 +151,7 @@ def build(vault=VAULT, out=OUT):
 
     data = {
         "updated": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "vault": str(vault),
         "projects": projects,
         "assistants": assistants,
         "connections": connections,

@@ -60,6 +60,30 @@ function getStatusInfo(symbol) {
 }
 
 // ==========================================================================
+// 2-1. 프로젝트 카드 → Claude 데스크톱 앱 새 대화창
+//   claude://cowork/new?q=<프롬프트>&folder=<볼트>
+//   - 볼트 폴더를 붙인 새 대화가 열린다 (폴더는 매번 "이 폴더를 써도 될까요?" 확인창이 뜬다)
+//   - 프롬프트는 미리 채워지기만 하고, 보내기는 내가 누른다
+//   - Claude Code 설치나 serve.py가 창을 띄우는 단계가 필요 없다
+// ==========================================================================
+const DEFAULT_VAULT = 'G:\\내 드라이브\\ObsidianVault';
+
+function claudePrompt(project) {
+  const folder = (project.path || '1. Project/' + project.name).replace(/\//g, '\\');
+  return [
+    `옵시디언 프로젝트 「${project.name}」를 이어서 하자.`,
+    `폴더: ${folder}`,
+    `먼저 볼트의 CLAUDE.md를 읽고, 이 폴더의 _카드.md · 할 일.md · 가장 최근 진행 기록을 읽은 뒤`,
+    `지금 상태와 다음 할 일을 3줄로 정리해 줘. 노트는 내가 시키기 전에는 고치지 마.`,
+  ].join('\n');
+}
+
+function claudeChatUri(project, vault) {
+  return 'claude://cowork/new?q=' + encodeURIComponent(claudePrompt(project))
+    + '&folder=' + encodeURIComponent(vault || DEFAULT_VAULT);
+}
+
+// ==========================================================================
 // 3. 대시보드 렌더링 엔진
 // ==========================================================================
 function renderDashboard(data) {
@@ -103,7 +127,10 @@ function renderDashboard(data) {
     const dueSuffix = project.dueIsSuggestion ? ' (제안)' : '';
 
     return `
-      <article class="project-card">
+      <article class="project-card is-link" role="link" tabindex="0"
+        data-uri="${escapeHTML(claudeChatUri(project, data.vault))}"
+        title="클릭하면 Claude 앱에 새 대화창이 열려요"
+        aria-label="${escapeHTML(project.name)} — Claude 대화창에서 열기">
         <div class="project-top">
           <div class="project-title-row">
             <h3 class="project-name">${escapeHTML(project.name)}</h3>
@@ -129,7 +156,10 @@ function renderDashboard(data) {
             <span class="next-label">다음</span>
             <span>${project.next ? escapeHTML(project.next) : (project.total ? '할 일 모두 끝' : '할 일 노트 없음')}</span>
           </div>
-          <div class="last-edited">마지막 노트 수정: ${escapeHTML(project.lastEdited)}</div>
+          <div class="card-bottom-row">
+            <span class="open-hint">Claude에서 열기 <span class="launch-arrow" aria-hidden="true">↗</span></span>
+            <span class="last-edited">마지막 노트 수정: ${escapeHTML(project.lastEdited)}</span>
+          </div>
         </div>
       </article>
     `;
@@ -243,6 +273,31 @@ async function load() {
     showMessage('데이터를 읽지 못했어요.<br>VS Code 터미널에서 <code>python serve.py</code>를 실행하면 이 페이지가 저절로 열려요.');
   }
 }
+
+// 카드 클릭 / Enter · Space → Claude 앱 대화창
+// 누르는 순간 효과(눌림 + 상단 빔)를 0.3초 보여 준 뒤 Claude 앱 대화창을 연다
+const OPEN_DELAY_MS = 300;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function openCard(card) {
+  if (!card || card.classList.contains('is-opening')) return;
+  const uri = card.dataset.uri;
+  card.classList.add('is-opening');
+  setTimeout(() => { window.location.href = uri; }, reduceMotion.matches ? 0 : OPEN_DELAY_MS);
+  setTimeout(() => card.classList.remove('is-opening'), 1200);
+}
+
+document.addEventListener('click', (e) => {
+  openCard(e.target.closest('.project-card.is-link'));
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const card = e.target.closest && e.target.closest('.project-card.is-link');
+  if (!card) return;
+  e.preventDefault();
+  openCard(card);
+});
 
 document.addEventListener('DOMContentLoaded', () => {
   load();
