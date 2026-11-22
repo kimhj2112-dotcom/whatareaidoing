@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>개인 작업 공간 대시보드</title>
+  <!-- Pretendard 웹폰트 CDN -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    /* ==========================================================================
+       디자인 토큰 및 컬러 시스템 (차분한 스톤/슬레이트 톤 & 직관적 상태 컬러)
+       ========================================================================== */
+    :root {
+      --bg-page: #F6F7F9;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F3F5;
+      --border-light: #E2E8F0;
+      --border-hover: #CBD5E1;
+
+      --text-primary: #1E293B;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+
+      --accent-primary: #334155;
+      --progress-fill: #3B82F6;
+
+      /* 상태 컬러: 됨(초록), 막힘(주황), 아직(회색), 보류(연파랑) */
+      --status-ok-bg: #ECFDF5;
+      --status-ok-text: #047857;
+      --status-ok-border: #A7F3D0;
+
+      --status-warn-bg: #FFF7ED;
+      --status-warn-text: #C2410C;
+      --status-warn-border: #FED7AA;
+
+      --status-no-bg: #F1F5F9;
+      --status-no-text: #475569;
+      --status-no-border: #CBD5E1;
+
+      --status-hold-bg: #EFF6FF;
+      --status-hold-text: #1D4ED8;
+      --status-hold-border: #BFDBFE;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    /* ==========================================================================
+       기본 리셋 및 레이아웃
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* ==========================================================================
+       1. 맨 위 요약 줄 (Summary Bar)
+       ========================================================================== */
+    .summary-bar {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .summary-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 16px;
+      border-right: 1px solid var(--border-light);
+    }
+
+    .summary-item:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .summary-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .summary-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .summary-value.has-warning {
+      color: var(--status-warn-text);
+    }
+
+    /* ==========================================================================
+       섹션 공통 헤더
+       ========================================================================== */
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    /* ==========================================================================
+       2. 프로젝트 카드 그리드 (PC 2~3열, 모바일 1열)
+       ========================================================================== */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .project-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .project-card:hover {
+      border-color: var(--border-hover);
+      box-shadow: var(--shadow-md);
+    }
+
+    .project-top {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .project-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .project-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .due-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 날짜가 '제안'일 경우 흐리게 처리 */
+    .due-badge.is-suggestion {
+      color: var(--text-muted);
+      background-color: #F8FAFC;
+      border: 1px dashed var(--border-light);
+      font-weight: 500;
+    }
+
+    .due-badge.is-overdue:not(.is-suggestion) {
+      background-color: var(--status-warn-bg);
+      color: var(--status-warn-text);
+    }
+
+    .project-goal {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* 진행률 바 */
+    .progress-area {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background-color: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background-color: var(--progress-fill);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    /* 다음 할 일 & 마지막 수정일 */
+    .project-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .next-task {
+      background-color: var(--bg-subtle);
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .next-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background-color: var(--bg-card);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-light);
+      flex-shrink: 0;
+    }
+
+    .last-edited {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* ==========================================================================
+       3. AI 비서 역할 카드 그리드 (PC 3열, 태블릿 2열, 모바일 1열)
+       ========================================================================== */
+    .assistants-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .assistant-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .assistant-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .assistant-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .assistant-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .where-badge {
+      font-size: 12px;
+      color: var(--text-secondary);
+      background-color: var(--bg-subtle);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .assistant-role {
+      font-size: 14px;
+      color: var(--text-primary);
+      line-height: 1.45;
+    }
+
+    .assistant-projects {
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding-top: 8px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .assistant-projects span {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       4. 연결 현황 카드 그리드 (PC 2열, 모바일 1열)
+       ========================================================================== */
+    .connections-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .connection-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-left-width: 5px;
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 상태별 카드 왼쪽 강조 테두리 및 미세 배경 틴트 */
+    .connection-card.status-ok {
+      border-left-color: var(--status-ok-text);
+    }
+
+    .connection-card.status-warn {
+      border-left-color: var(--status-warn-text);
+      background-color: #FFFDFB;
+    }
+
+    .connection-card.status-no {
+      border-left-color: var(--status-no-text);
+    }
+
+    .connection-card.status-hold {
+      border-left-color: var(--status-hold-text);
+      background-color: #FAFCFF;
+    }
+
+    .conn-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .conn-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .conn-link {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .conn-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 12px;
+    }
+
+    .conn-used {
+      color: var(--text-muted);
+    }
+
+    .conn-memo {
+      font-weight: 600;
+      color: var(--text-secondary);
+      background-color: var(--bg-subtle);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    /* ==========================================================================
+       공통 상태 배지 (✅ 됨 / ⚠️ 막힘 / ❌ 아직 / ⏸ 보류)
+       ========================================================================== */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-badge.status-ok {
+      background-color: var(--status-ok-bg);
+      color: var(--status-ok-text);
+      border-color: var(--status-ok-border);
+    }
+
+    .status-badge.status-warn {
+      background-color: var(--status-warn-bg);
+      color: var(--status-warn-text);
+      border-color: var(--status-warn-border);
+    }
+
+    .status-badge.status-no {
+      background-color: var(--status-no-bg);
+      color: var(--status-no-text);
+      border-color: var(--status-no-border);
+    }
+
+    .status-badge.status-hold {
+      background-color: var(--status-hold-bg);
+      color: var(--status-hold-text);
+      border-color: var(--status-hold-border);
+    }
+
+    /* ==========================================================================
+       5. 맨 아래 마지막 갱신 시각
+       ========================================================================== */
+    .footer-updated {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      padding-top: 8px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    /* ==========================================================================
+       반응형 브레이크포인트 (태블릿 2열, 모바일 1열)
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .projects-grid,
+      .assistants-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .summary-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .summary-item:nth-child(2) {
+        border-right: none;
+        padding-right: 0;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 16px 12px 36px;
+      }
+
+      .projects-grid,
+      .assistants-grid,
+      .connections-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .summary-bar {
+        grid-template-columns: repeat(2, 1fr);
+        padding: 16px;
+        gap: 14px;
+      }
+
+      .summary-value {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 모든 UI는 아래 #app 컨테이너 내부에 DATA 기반으로 동적 렌더링됩니다 -->
+  <div id="app" class="container"></div>
+
+  <script>
+    // ==========================================================================
+    // 1. 데이터 정의 (추후 data.json 교체 대상 — 키 구조 엄격 유지)
+    // ==========================================================================
+    const DATA = {
+      "updated": "2026-11-22 09:40",
+      "projects": [
+        { "name": "세컨브레인 만들기", "goal": "30일 뒤 세컨브레인을 혼자 굴린다", "due": "2026-12-05", "dueIsSuggestion": false, "done": 3, "total": 5, "next": "검색 엔진 붙이기", "lastEdited": "2026-11-07" },
+        { "name": "쇼츠 영상 제작", "goal": "AI 도구로 만든 쇼츠를 유튜브에 올린다", "due": "2026-11-21", "dueIsSuggestion": true, "done": 8, "total": 11, "next": "02편 배경음악 상업적 사용 확인", "lastEdited": "2026-11-14" },
+        { "name": "중고판매 자동화", "goal": "사진 한 장으로 판매글·등록·판매 알림까지", "due": "2026-12-05", "dueIsSuggestion": true, "done": 5, "total": 10, "next": "당근에 올리고 팔리면 기록하기", "lastEdited": "2026-11-16" },
+        { "name": "카톡 Claude 챗봇", "goal": "카톡 rea비서에게 말하면 Claude가 답한다", "due": "2026-11-28", "dueIsSuggestion": true, "done": 2, "total": 9, "next": "채널 공개·1:1 채팅 확인", "lastEdited": "2026-11-16" },
+        { "name": "주식 자동매매", "goal": "실시세로 내 규칙대로 가상 매매가 4주 돈다", "due": "2027-01-31", "dueIsSuggestion": true, "done": 4, "total": 10, "next": "카드 빈칸 채우기", "lastEdited": "2026-11-20" }
+      ],
+      "assistants": [
+        { "name": "Claude", "where": "Claude 앱", "role": "볼트 노트 정리, 화면 작업, 판매글 스킬", "projects": "전체", "status": "✅" },
+        { "name": "제미나이", "where": "gemini.google.com", "role": "대본·기획·디자인", "projects": "쇼츠, 주식, 중고판매", "status": "✅" },
+        { "name": "rea비서", "where": "카카오톡 채널", "role": "카톡 메시지를 Claude에 전달", "projects": "카톡 챗봇, 중고판매", "status": "⚠️" }
+      ],
+      "connections": [
+        { "name": "볼트 동기화", "link": "옵시디언 ↔ 구글드라이브", "usedBy": "전체", "status": "✅", "memo": "두 PC" },
+        { "name": "판매 알림", "link": "구글 시트 → 카톡 나에게 보내기", "usedBy": "중고판매 자동화", "status": "✅", "memo": "11-16 성공" },
+        { "name": "AI 챗봇 전환", "link": "카카오 오픈빌더 콜백", "usedBy": "카톡 챗봇", "status": "⚠️", "memo": "설정 탭 없음" },
+        { "name": "KB증권 Open API", "link": "내 프로그램 ↔ KB증권", "usedBy": "주식 자동매매", "status": "❌", "memo": "" }
+      ]
+    };
+
+    // ==========================================================================
+    // 2. 유틸리티 함수 (날짜 포맷, D-day 계산, 상태 매핑, XSS 방지)
+    // ==========================================================================
+
+    /** HTML 이스케이프 처리 */
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /** 오늘 날짜 문자열 반환 (예: 2026-11-22 (일)) */
+    function getTodayFormatted() {
+      const now = new Date();
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const dayName = days[now.getDay()];
+      return `${yyyy}-${mm}-${dd} (${dayName})`;
+    }
+
+    /** 목표일 기준 D-day 텍스트 및 기한 초과 여부 반환 */
+    function calcDDay(dueStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const [y, m, d] = dueStr.split('-').map(Number);
+      const dueDate = new Date(y, m - 1, d);
+      dueDate.setHours(0, 0, 0, 0);
+
+      const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays === 0) return { label: 'D-Day', isOverdue: false };
+      if (diffDays > 0) return { label: `D-${diffDays}`, isOverdue: false };
+      return { label: `D+${Math.abs(diffDays)}`, isOverdue: true };
+    }
+
+    /** 상태 이모지를 CSS 클래스 및 한국어 라벨로 매핑 */
+    function getStatusInfo(symbol) {
+      switch (symbol) {
+        case '✅':
+          return { className: 'status-ok', label: '✅ 됨' };
+        case '⚠️':
+          return { className: 'status-warn', label: '⚠️ 막힘' };
+        case '❌':
+          return { className: 'status-no', label: '❌ 아직' };
+        case '⏸':
+        case '⏸️':
+          return { className: 'status-hold', label: '⏸ 보류' };
+        default:
+          return { className: 'status-no', label: escapeHTML(symbol) };
+      }
+    }
+
+    // ==========================================================================
+    // 3. 대시보드 렌더링 엔진
+    // ==========================================================================
+    function renderDashboard(data) {
+      const app = document.getElementById('app');
+
+      // 요약 통계 계산
+      const projectCount = data.projects.length;
+      const totalDone = data.projects.reduce((acc, p) => acc + p.done, 0);
+      const totalTasks = data.projects.reduce((acc, p) => acc + p.total, 0);
+      const completionRate = totalTasks > 0 ? Math.round((totalDone / totalTasks) * 100) : 0;
+      const blockedConnections = data.connections.filter(c => c.status === '⚠️').length;
+
+      // 1. 맨 위 요약 줄 HTML
+      const summaryHTML = `
+        <header class="summary-bar" aria-label="전체 요약">
+          <div class="summary-item">
+            <span class="summary-label">오늘 날짜</span>
+            <span class="summary-value">${escapeHTML(getTodayFormatted())}</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">진행 중 프로젝트</span>
+            <span class="summary-value">${projectCount}개</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">전체 할 일 완료율</span>
+            <span class="summary-value">${completionRate}% <small style="font-size:14px;font-weight:500;color:var(--text-secondary);">(${totalDone}/${totalTasks})</small></span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">막힌 연결 (⚠️)</span>
+            <span class="summary-value ${blockedConnections > 0 ? 'has-warning' : ''}">${blockedConnections}건</span>
+          </div>
+        </header>
+      `;
+
+      // 2. 프로젝트 카드 5장 HTML
+      const projectsCardsHTML = data.projects.map(project => {
+        const percent = project.total > 0 ? Math.round((project.done / project.total) * 100) : 0;
+        const dday = calcDDay(project.due);
+        const suggestionClass = project.dueIsSuggestion ? 'is-suggestion' : '';
+        const overdueClass = dday.isOverdue ? 'is-overdue' : '';
+        const dueSuffix = project.dueIsSuggestion ? ' (제안)' : '';
+
+        return `
+          <article class="project-card">
+            <div class="project-top">
+              <div class="project-title-row">
+                <h3 class="project-name">${escapeHTML(project.name)}</h3>
+                <span class="due-badge ${suggestionClass} ${overdueClass}" title="목표일${dueSuffix}">
+                  ${escapeHTML(project.due)} · ${dday.label}${dueSuffix}
+                </span>
+              </div>
+              <p class="project-goal">${escapeHTML(project.goal)}</p>
+            </div>
+
+            <div class="progress-area">
+              <div class="progress-info">
+                <span>진행률 ${percent}%</span>
+                <span>${project.done} / ${project.total}</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" style="width: ${percent}%;"></div>
+              </div>
+            </div>
+
+            <div class="project-footer">
+              <div class="next-task">
+                <span class="next-label">다음</span>
+                <span>${escapeHTML(project.next)}</span>
+              </div>
+              <div class="last-edited">마지막 노트 수정: ${escapeHTML(project.lastEdited)}</div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      const projectsSectionHTML = `
+        <section class="section" aria-labelledby="sec-projects">
+          <div class="section-header">
+            <h2 id="sec-projects" class="section-title">진행 중인 프로젝트</h2>
+          </div>
+          <div class="projects-grid">
+            ${projectsCardsHTML}
+          </div>
+        </section>
+      `;
+
+      // 3. AI 비서 역할 카드 HTML
+      const assistantsCardsHTML = data.assistants.map(assistant => {
+        const statusInfo = getStatusInfo(assistant.status);
+        return `
+          <article class="assistant-card">
+            <div class="assistant-header">
+              <div class="assistant-name-wrap">
+                <h3 class="assistant-name">${escapeHTML(assistant.name)}</h3>
+                <span class="where-badge">${escapeHTML(assistant.where)}</span>
+              </div>
+              <span class="status-badge ${statusInfo.className}">${statusInfo.label}</span>
+            </div>
+            <p class="assistant-role">${escapeHTML(assistant.role)}</p>
+            <div class="assistant-projects">
+              쓰는 프로젝트: <span>${escapeHTML(assistant.projects)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      const assistantsSectionHTML = `
+        <section class="section" aria-labelledby="sec-assistants">
+          <div class="section-header">
+            <h2 id="sec-assistants" class="section-title">AI 비서 역할</h2>
+          </div>
+          <div class="assistants-grid">
+            ${assistantsCardsHTML}
+          </div>
+        </section>
+      `;
+
+      // 4. 연결 현황 HTML
+      const connectionsCardsHTML = data.connections.map(conn => {
+        const statusInfo = getStatusInfo(conn.status);
+        const memoHTML = conn.memo && conn.memo.trim() !== ''
+          ? `<span class="conn-memo">${escapeHTML(conn.memo)}</span>`
+          : '';
+
+        return `
+          <article class="connection-card ${statusInfo.className}">
+            <div class="conn-top">
+              <h3 class="conn-name">${escapeHTML(conn.name)}</h3>
+              <span class="status-badge ${statusInfo.className}">${statusInfo.label}</span>
+            </div>
+            <div class="conn-link">${escapeHTML(conn.link)}</div>
+            <div class="conn-bottom">
+              <span class="conn-used">사용처: ${escapeHTML(conn.usedBy)}</span>
+              ${memoHTML}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      const connectionsSectionHTML = `
+        <section class="section" aria-labelledby="sec-connections">
+          <div class="section-header">
+            <h2 id="sec-connections" class="section-title">연결 현황</h2>
+          </div>
+          <div class="connections-grid">
+            ${connectionsCardsHTML}
+          </div>
+        </section>
+      `;
+
+      // 5. 맨 아래 마지막 갱신 시각 HTML
+      const footerHTML = `
+        <footer class="footer-updated">
+          마지막 갱신 시각: ${escapeHTML(data.updated)}
+        </footer>
+      `;
+
+      // 전체 조립
+      app.innerHTML = summaryHTML + projectsSectionHTML + assistantsSectionHTML + connectionsSectionHTML + footerHTML;
+    }
+
+    // 페이지 로드 시 실행
+    document.addEventListener('DOMContentLoaded', () => {
+      renderDashboard(DATA);
+    });
+  </script>
+</body>
+</html>
