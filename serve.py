@@ -6,9 +6,9 @@
 - 페이지가 data.json을 부를 때마다 볼트 노트를 다시 읽는다.
   → 노트를 고치거나 프로젝트 폴더를 추가하면, 페이지가 1분 안에(또는 새로고침하면 바로) 따라온다.
 - 이 창(터미널)을 닫거나 Ctrl+C를 누르면 꺼진다. 늘 떠 있는 작업은 아니다.
-- 내 PC 안(127.0.0.1)에서만 열린다. 같은 와이파이의 다른 기기에서는 보이지 않는다.
-- 프로젝트 카드를 누르면 이 서버가 Claude Code 창(터미널)을 볼트 폴더에서 바로 띄운다.
-  브라우저 링크 등록 · 허용 단계가 필요 없다. Claude Code(CLI)만 설치돼 있으면 된다.
+- 내 PC 안(127.0.0.1)에서만 열린다. 폰에서는 Tailscale(`tailscale serve`)을 거쳐 본다.
+- 프로젝트 카드를 누르면 이 서버가 Paseo에 Claude 에이전트(볼트 폴더)를 연다.
+  대화는 Paseo 앱(PC · 폰)에서 이어 간다. 같은 프로젝트를 다시 누르면 새로 만들지 않는다.
 """
 
 import http.server
@@ -35,42 +35,72 @@ PORT = 8766  # 11-22: 옛날 serve.py(8765)와 부딪히지 않게 바꿈
 HERE = Path(__file__).resolve().parent
 
 
-def find_claude():
-    """claude 실행 파일 위치. 설치 직후 PATH가 아직 안 바뀐 터미널도 고려해 기본 설치 위치도 본다."""
-    found = shutil.which("claude")
-    if found:
-        return found
-    for p in (Path.home() / ".local" / "bin" / "claude.exe", Path.home() / ".local" / "bin" / "claude"):
-        if p.exists():
-            return str(p)
-    return None
+AGENT_LABEL = "source=dashboard"  # 대시보드가 만든 Paseo 에이전트 표시
+
+
+def find_paseo():
+    """paseo CLI를 부를 명령 목록. 윈도우의 paseo.cmd는 줄바꿈 · 한글 인자를 망가뜨려서
+    node로 paseo 스크립트를 직접 부른다."""
+    node = shutil.which("node")
+    script = Path(os.environ.get("APPDATA", "")) / "npm" / "node_modules" / "@getpaseo" / "cli" / "bin" / "paseo"
+    if node and script.exists():
+        return [node, "--disable-warning=DEP0040", str(script)]
+    exe = shutil.which("paseo")
+    return [exe] if exe else None
+
+
+def paseo(args, timeout=60):
+    """paseo 명령을 돌리고 JSON 결과를 돌려준다."""
+    base = find_paseo()
+    if not base:
+        raise RuntimeError("Paseo CLI가 없어요. (npm install -g @getpaseo/cli)")
+    # serve.py가 Paseo 에이전트의 터미널 안에서 켜졌으면 그 에이전트의 하위 작업으로 붙고
+    # --cwd도 무시된다 → 에이전트 표시 변수는 빼고 부른다
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("PASEO_AGENT_ID", "PASEO_WORKSPACE_ID", "PASEO_AGENT_CWD")}
+    r = subprocess.run(
+        base + args + ["--json"], capture_output=True, text=True, encoding="utf-8", env=env,
+        errors="replace", timeout=timeout,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout).strip()[-300:] or "paseo 실행 실패")
+    return json.loads(r.stdout)
+
+
+def agent_title(name):
+    return f"대시보드 · {name}"
 
 
 def claude_prompt(name):
     return (
         f"옵시디언 프로젝트 「{name}」를 이어서 하자.\n"
         f"폴더: {build_data.PROJECT_DIR}\\{name}\n"
-        "이 폴더의 _카드.md · 할 일.md · 가장 최근 진행 기록을 읽고,\n"
+        "먼저 볼트의 CLAUDE.md를 읽고, 이 폴더의 _카드.md · 할 일.md · 가장 최근 진행 기록을 읽은 뒤\n"
         "지금 상태와 다음 할 일을 3줄로 정리해 줘. 노트는 내가 시키기 전에는 고치지 마."
     )
 
 
-def open_claude(name):
-    """프로젝트 이름을 받아 Claude Code 창을 연다. (성공 여부, 메시지)"""
+def open_paseo(name):
+    """프로젝트 이름을 받아 Paseo에 Claude 에이전트를 연다. (성공 여부, 메시지)
+    같은 프로젝트로 이미 연 에이전트가 있으면 새로 만들지 않고 그 대화를 쓴다."""
     vault = Path(build_data.VAULT)
     project_root = vault / build_data.PROJECT_DIR
     names = {p.name for p in project_root.iterdir() if p.is_dir()} if project_root.is_dir() else set()
     if name not in names:  # 실제 프로젝트 폴더 이름만 받는다
         return False, "그런 프로젝트 폴더가 없어요."
-    exe = find_claude()
-    if not exe:
-        return False, "Claude Code가 설치되어 있지 않아요. README의 '처음 한 번만 준비'를 봐 주세요."
-    args = [exe, claude_prompt(name)]
-    if os.name == "nt":
-        subprocess.Popen(args, cwd=str(vault), creationflags=subprocess.CREATE_NEW_CONSOLE)
-    else:
-        subprocess.Popen(args, cwd=str(vault))
-    return True, "Claude Code 창을 열었어요."
+
+    title = agent_title(name)
+    for agent in paseo(["ls", "-g", "--label", AGENT_LABEL]):
+        if agent.get("name") == title:
+            return True, f"Paseo에 이미 열린 대화가 있어요 — 「{title}」"
+
+    paseo([
+        "run", "--no-wait", "--provider", "claude", "--mode", "default",
+        "--title", title, "--label", AGENT_LABEL, "--cwd", str(vault),
+        claude_prompt(name),
+    ], timeout=120)
+    return True, f"Paseo에 Claude 대화를 열었어요 — 「{title}」"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -105,9 +135,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         name = parse_qs(url.query).get("project", [""])[0]
         try:
-            ok, msg = open_claude(name)
+            ok, msg = open_paseo(name)
         except Exception as e:  # 실행 실패
-            ok, msg = False, f"Claude Code를 열지 못했어요: {e}"
+            ok, msg = False, f"Paseo에 대화를 열지 못했어요: {e}"
         self.send_json(200 if ok else 400, {"ok": ok, "message": msg})
 
     def end_headers(self):
@@ -132,8 +162,8 @@ def main():
         return
     with httpd:
         print(f"대시보드: {url}   (끄려면 Ctrl+C)")
-        if not find_claude():
-            print("※ Claude Code가 아직 없어요. 카드를 눌러도 창이 안 열려요 (README 참고).")
+        if not find_paseo():
+            print("※ Paseo CLI가 없어요. 카드를 눌러도 대화가 안 열려요 (README 참고).")
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
         try:
             httpd.serve_forever()

@@ -63,6 +63,12 @@ def unwrap_suggestion(value):
     return value, False
 
 
+def phone_url(card):
+    """'- **폰 주소** — https://… (설명)' 줄의 주소만. 없거나 '없음'이면 빈칸."""
+    m = re.search(r"https?://\S+", card_field(card, "폰 주소"))
+    return m.group(0).rstrip(")") if m else ""
+
+
 def first_paragraph(card):
     for line in card.splitlines():
         s = line.strip()
@@ -113,6 +119,7 @@ def read_project(folder):
         "total": total,
         "next": next_task,
         "lastEdited": last_edited(folder),
+        "phoneUrl": phone_url(card),
     }
 
 

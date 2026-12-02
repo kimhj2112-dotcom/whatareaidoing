@@ -599,6 +599,22 @@ body {
   gap: 8px;
 }
 
+.phone-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.phone-link:hover,
+.phone-link:focus-visible {
+  color: var(--text-primary);
+}
+
 .open-hint {
   font-size: 12px;
   font-weight: 600;

@@ -60,27 +60,39 @@ function getStatusInfo(symbol) {
 }
 
 // ==========================================================================
-// 2-1. 프로젝트 카드 → Claude 데스크톱 앱 새 대화창
-//   claude://cowork/new?q=<프롬프트>&folder=<볼트>
-//   - 볼트 폴더를 붙인 새 대화가 열린다 (폴더는 매번 "이 폴더를 써도 될까요?" 확인창이 뜬다)
-//   - 프롬프트는 미리 채워지기만 하고, 보내기는 내가 누른다
-//   - Claude Code 설치나 serve.py가 창을 띄우는 단계가 필요 없다
+// 2-1. 프로젝트 카드 → Paseo의 Claude 대화
+//   카드를 누르면 serve.py(POST /open)가 Paseo에 Claude 에이전트를 볼트 폴더에서 연다.
+//   - 대화는 Paseo 앱(PC · 폰)에서 이어 간다. 폰에서 대시보드를 눌러도 PC에서 돈다
+//   - 같은 프로젝트를 다시 누르면 새로 만들지 않고 이미 연 대화를 알려 준다
 // ==========================================================================
-const DEFAULT_VAULT = 'G:\\내 드라이브\\ObsidianVault';
-
-function claudePrompt(project) {
-  const folder = (project.path || '1. Project/' + project.name).replace(/\//g, '\\');
-  return [
-    `옵시디언 프로젝트 「${project.name}」를 이어서 하자.`,
-    `폴더: ${folder}`,
-    `먼저 볼트의 CLAUDE.md를 읽고, 이 폴더의 _카드.md · 할 일.md · 가장 최근 진행 기록을 읽은 뒤`,
-    `지금 상태와 다음 할 일을 3줄로 정리해 줘. 노트는 내가 시키기 전에는 고치지 마.`,
-  ].join('\n');
+let toastTimer;
+function showToast(message, isError) {
+  let toast = document.querySelector('.toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.toggle('is-error', !!isError);
+  toast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 5000);
 }
 
-function claudeChatUri(project, vault) {
-  return 'claude://cowork/new?q=' + encodeURIComponent(claudePrompt(project))
-    + '&folder=' + encodeURIComponent(vault || DEFAULT_VAULT);
+async function openInPaseo(name) {
+  try {
+    const res = await fetch('open?project=' + encodeURIComponent(name), {
+      method: 'POST',
+      headers: { 'X-Dashboard': '1' },
+    });
+    const body = await res.json().catch(() => ({}));
+    showToast(body.message || (res.ok ? 'Paseo에 대화를 열었어요.' : '대화를 열지 못했어요.'), !res.ok);
+  } catch (e) {
+    showToast('대시보드 서버에 닿지 못했어요. serve.py가 켜져 있는지 봐 주세요.', true);
+  }
 }
 
 // ==========================================================================
@@ -128,9 +140,9 @@ function renderDashboard(data) {
 
     return `
       <article class="project-card is-link" role="link" tabindex="0"
-        data-uri="${escapeHTML(claudeChatUri(project, data.vault))}"
-        title="클릭하면 Claude 앱에 새 대화창이 열려요"
-        aria-label="${escapeHTML(project.name)} — Claude 대화창에서 열기">
+        data-project="${escapeHTML(project.name)}"
+        title="클릭하면 Paseo에 Claude 대화가 열려요"
+        aria-label="${escapeHTML(project.name)} — Paseo의 Claude에서 열기">
         <div class="project-top">
           <div class="project-title-row">
             <h3 class="project-name">${escapeHTML(project.name)}</h3>
@@ -157,7 +169,8 @@ function renderDashboard(data) {
             <span>${project.next ? escapeHTML(project.next) : (project.total ? '할 일 모두 끝' : '할 일 노트 없음')}</span>
           </div>
           <div class="card-bottom-row">
-            <span class="open-hint">Claude에서 열기 <span class="launch-arrow" aria-hidden="true">↗</span></span>
+            <span class="open-hint">Paseo · Claude에서 열기 <span class="launch-arrow" aria-hidden="true">↗</span></span>
+            ${project.phoneUrl ? `<a class="phone-link" href="${escapeHTML(project.phoneUrl)}" target="_blank" rel="noopener" title="${escapeHTML(project.phoneUrl)}">📱 폰 주소</a>` : ''}
             <span class="last-edited">마지막 노트 수정: ${escapeHTML(project.lastEdited)}</span>
           </div>
         </div>
@@ -274,25 +287,30 @@ async function load() {
   }
 }
 
-// 카드 클릭 / Enter · Space → Claude 앱 대화창
-// 누르는 순간 효과(눌림 + 상단 빔)를 0.3초 보여 준 뒤 Claude 앱 대화창을 연다
+// 카드 클릭 / Enter · Space → Paseo의 Claude 대화
+// 누르는 순간 효과(눌림 + 상단 빔)를 보여 주는 동안 serve.py에 대화를 열어 달라고 한다
 const OPEN_DELAY_MS = 300;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function openCard(card) {
   if (!card || card.classList.contains('is-opening')) return;
-  const uri = card.dataset.uri;
   card.classList.add('is-opening');
-  setTimeout(() => { window.location.href = uri; }, reduceMotion.matches ? 0 : OPEN_DELAY_MS);
-  setTimeout(() => card.classList.remove('is-opening'), 1200);
+  showToast('Paseo에 Claude 대화를 여는 중…');
+  const started = Date.now();
+  openInPaseo(card.dataset.project).finally(() => {
+    const wait = Math.max(0, (reduceMotion.matches ? 0 : OPEN_DELAY_MS) - (Date.now() - started));
+    setTimeout(() => card.classList.remove('is-opening'), wait);
+  });
 }
 
 document.addEventListener('click', (e) => {
+  if (e.target.closest('.phone-link')) return; // 폰 주소 링크는 그 사이트만 연다
   openCard(e.target.closest('.project-card.is-link'));
 });
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
+  if (e.target.closest && e.target.closest('.phone-link')) return;
   const card = e.target.closest && e.target.closest('.project-card.is-link');
   if (!card) return;
   e.preventDefault();

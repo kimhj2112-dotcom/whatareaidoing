@@ -10,13 +10,14 @@
 
 ## 카드를 누르면
 
-프로젝트 카드를 누르면(또는 Tab으로 고르고 Enter) **Claude 데스크톱 앱에 새 대화창**이 열린다 (`claude://cowork/new` 링크).
+프로젝트 카드를 누르면(또는 Tab으로 고르고 Enter) **Paseo에 Claude 대화가 열린다**. 대화는 Paseo 앱(PC · 폰)에서 이어 간다.
 
-- 볼트 폴더(`G:\내 드라이브\ObsidianVault`)가 붙은 채로 열리고, "그 프로젝트의 카드 · 할 일 · 최근 진행 기록을 읽고 3줄로 정리해 줘"가 **미리 채워진다**. 보내기는 내가 누른다.
-- 처음 한 번은 브라우저가 "Claude를 열까요?"라고 묻는다 — 허용(항상 허용 체크).
-- 링크로 붙인 폴더는 매번 Claude 앱이 "이 폴더를 써도 될까요?"를 묻는다 — 내 볼트라서 허용하면 된다.
-- Claude 앱이 꺼져 있으면 먼저 켜진다.
-- Claude Code(CLI)나 serve.py의 창 띄우기 기능은 쓰지 않는다 (serve.py는 화면과 데이터만 내보낸다).
+- `serve.py`가 `paseo run`으로 Claude 에이전트를 볼트 폴더(`G:\내 드라이브\ObsidianVault`)에서 연다. 제목은 `대시보드 · <프로젝트 이름>`.
+- 첫 말은 자동으로 보내진다: 볼트 CLAUDE.md와 그 프로젝트의 카드 · 할 일 · 최근 진행 기록을 읽고 3줄로 정리. 노트는 고치지 않는다.
+- 권한은 `default`(매번 묻기) — 파일 읽기 같은 허락은 Paseo 앱에서 누른다.
+- **같은 프로젝트를 다시 누르면 새로 만들지 않고** "이미 열린 대화가 있어요"라고 알려 준다. 새로 시작하고 싶으면 Paseo 앱에서 그 대화를 보관(archive)한 뒤 누른다.
+- 폰에서 대시보드(`https://desktop-usrebh4.tail2e5475.ts.net`)를 열고 눌러도 대화는 PC에서 돈다. PC · `serve.py` · Paseo가 켜져 있어야 한다.
+- 필요한 것: Paseo CLI(`npm install -g @getpaseo/cli`)와 Paseo 데몬(데스크톱 앱이 켜져 있으면 된다).
 
 ## 노트를 고치면
 
@@ -29,7 +30,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `serve.py` | 내 PC 안에서만 여는 작은 서버. data.json을 부를 때마다 볼트를 다시 읽는다 |
+| `serve.py` | 내 PC 안에서만 여는 작은 서버. data.json을 부를 때마다 볼트를 다시 읽고, 카드를 누르면 Paseo에 Claude 대화를 연다 |
 | `build_data.py` | 볼트 노트 → `data.json`. 맨 위 `VAULT` 줄이 볼트 위치 |
 | `index.html` · `style.css` · `app.js` | 화면 (디자인: 제미나이 `디자인/시안_v1.html`) |
 | `data.json` | 자동으로 생기는 파일. GitHub에 올리지 않는다(`.gitignore`) |
