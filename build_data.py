@@ -63,10 +63,18 @@ def unwrap_suggestion(value):
     return value, False
 
 
+def card_url(card, label):
+    """'- **<label>** — https://… (설명)' 줄의 첫 주소만. 없거나 '없음'이면 빈칸."""
+    m = re.search(r"https?://[^\s)`]+", card_field(card, label))
+    return m.group(0) if m else ""
+
+
 def phone_url(card):
-    """'- **폰 주소** — https://… (설명)' 줄의 주소만. 없거나 '없음'이면 빈칸."""
-    m = re.search(r"https?://\S+", card_field(card, "폰 주소"))
-    return m.group(0).rstrip(")") if m else ""
+    return card_url(card, "폰 주소")
+
+
+def pc_url(card):
+    return card_url(card, "PC 주소")
 
 
 def first_paragraph(card):
@@ -120,6 +128,7 @@ def read_project(folder):
         "next": next_task,
         "lastEdited": last_edited(folder),
         "phoneUrl": phone_url(card),
+        "pcUrl": pc_url(card),
     }
 
 

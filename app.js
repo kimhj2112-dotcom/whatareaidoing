@@ -59,6 +59,15 @@ function getStatusInfo(symbol) {
   }
 }
 
+// 카드의 사이트 링크: PC에서 보면 PC 주소, 폰(Tailscale)에서 보면 폰 주소
+const ON_PC = ['127.0.0.1', 'localhost'].includes(location.hostname);
+function siteLink(project) {
+  const url = ON_PC ? (project.pcUrl || project.phoneUrl) : project.phoneUrl;
+  if (!url) return '';
+  const label = ON_PC && project.pcUrl ? '💻 PC 주소' : '📱 폰 주소';
+  return `<a class="phone-link" href="${escapeHTML(url)}" target="_blank" rel="noopener" title="${escapeHTML(url)}">${label}</a>`;
+}
+
 // ==========================================================================
 // 2-1. 프로젝트 카드 → Paseo의 Claude 대화
 //   카드를 누르면 serve.py(POST /open)가 Paseo에 Claude 에이전트를 볼트 폴더에서 연다.
@@ -170,7 +179,7 @@ function renderDashboard(data) {
           </div>
           <div class="card-bottom-row">
             <span class="open-hint">Paseo · Claude에서 열기 <span class="launch-arrow" aria-hidden="true">↗</span></span>
-            ${project.phoneUrl ? `<a class="phone-link" href="${escapeHTML(project.phoneUrl)}" target="_blank" rel="noopener" title="${escapeHTML(project.phoneUrl)}">📱 폰 주소</a>` : ''}
+            ${siteLink(project)}
             <span class="last-edited">마지막 노트 수정: ${escapeHTML(project.lastEdited)}</span>
           </div>
         </div>
