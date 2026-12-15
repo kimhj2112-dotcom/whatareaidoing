@@ -8,6 +8,39 @@
 2. 브라우저가 http://127.0.0.1:8766 로 저절로 열린다 (이미 켜져 있으면 하나 더 켜지 않고 그 주소만 연다)
 3. 끝낼 때는 터미널에서 Ctrl+C
 
+## 서버 전부 켜기
+
+`start-all.cmd`를 더블클릭하면 프로젝트 서버 18개가 켜진다. 이미 켜진 서버는 건너뛴다. PC를 재시작한 뒤 한 번 누르면 된다. 새 프로젝트는 `start_all.py`의 `SITES`에 한 줄 더한다.
+
+폰 https 주소가 안 열리면 `tailscale-serve.cmd`를 더블클릭해 Tailscale 연결을 다시 연다.
+
+## 폰 주소
+
+폰에서 Tailscale을 켜고 연다(2026-12-15 PC에서 18개 모두 응답 확인). 그 프로젝트 서버가 PC에서 켜져 있어야 한다. 원본은 볼트 각 프로젝트 `_카드.md`의 **폰 주소** 줄이고, 카드의 📱 링크도 거기서 읽는다.
+
+| 프로젝트 | 폰 주소 |
+|---|---|
+| 프로젝트 대시보드 | https://desktop-usrebh4.tail2e5475.ts.net/ |
+| motionzip | https://desktop-usrebh4.tail2e5475.ts.net:8765/ |
+| trendblog | https://desktop-usrebh4.tail2e5475.ts.net:8770/ |
+| makeshort | https://desktop-usrebh4.tail2e5475.ts.net:8771/ |
+| higsmake | https://desktop-usrebh4.tail2e5475.ts.net:8772/ |
+| makelong | https://desktop-usrebh4.tail2e5475.ts.net:8773/ |
+| makemusic | https://desktop-usrebh4.tail2e5475.ts.net:8774/ |
+| writebetter | https://desktop-usrebh4.tail2e5475.ts.net:8775/ |
+| adminoneroom | https://desktop-usrebh4.tail2e5475.ts.net:8777/ |
+| skillwrite | https://desktop-usrebh4.tail2e5475.ts.net:5000/ |
+| projectmerge | https://desktop-usrebh4.tail2e5475.ts.net:8800/ |
+| moneylink | https://desktop-usrebh4.tail2e5475.ts.net:8810/ |
+| skillallabout | https://desktop-usrebh4.tail2e5475.ts.net:8820/ |
+| detailpagemaker | http://100.106.67.91:8831/ |
+| makeup | http://100.106.67.91:8841/ |
+| stock | http://100.106.67.91:3001/ |
+| reaallabout | http://100.106.67.91:5173/ |
+| myfolder | http://100.106.67.91:5174/ |
+
+웹 화면이 없는 프로젝트(utubcopychange, 세컨브레인 만들기, 쇼츠 영상 제작, 주식 자동매매, 중고판매 자동화, 카톡 Claude 챗봇)는 폰 주소가 없다.
+
 ## 카드를 누르면
 
 프로젝트 카드를 누르면(또는 Tab으로 고르고 Enter) **Paseo에 Claude 대화가 열린다**. 대화는 Paseo 앱(PC · 폰)에서 이어 간다.
@@ -31,6 +64,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `serve.py` | 내 PC 안에서만 여는 작은 서버. data.json을 부를 때마다 볼트를 다시 읽고, 카드를 누르면 Paseo에 Claude 대화를 연다 |
+| `start.cmd` · `start-all.cmd` | 더블클릭용. 대시보드만 켜기 · 서버 전부 켜기(`start_all.py`) |
 | `build_data.py` | 볼트 노트 → `data.json`. 맨 위 `VAULT` 줄이 볼트 위치 |
 | `index.html` · `style.css` · `app.js` | 화면 (디자인: 제미나이 `디자인/시안_v1.html`) |
 | `data.json` | 자동으로 생기는 파일. GitHub에 올리지 않는다(`.gitignore`) |
