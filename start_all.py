@@ -42,6 +42,9 @@ SITES = [
     ("stock", 3001, "stock", r".venv\Scripts\python.exe app.py", {"PORT": "3001"}),
     ("reaallabout", 5173, "reaallabout", "npm run dev -- --open false", {}),
     ("myfolder", 5174, r"myfolder\my-app", "npm run dev", {}),
+    ("writebase", 5077, "writebase", "python app.py", {}),
+    ("allaboutdeploy", 8780, "allaboutdeploy", "python app.py", {}),
+    ("templitselec", 8030, "templitselec", "python tools/server.py --no-open", {}),
 ]
 
 

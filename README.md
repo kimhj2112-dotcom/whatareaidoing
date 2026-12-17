@@ -10,13 +10,13 @@
 
 ## 서버 전부 켜기
 
-`start-all.cmd`를 더블클릭하면 프로젝트 서버 18개가 켜진다. 이미 켜진 서버는 건너뛴다. PC를 재시작한 뒤 한 번 누르면 된다. 새 프로젝트는 `start_all.py`의 `SITES`에 한 줄 더한다.
+`start-all.cmd`를 더블클릭하면 프로젝트 서버 21개가 켜진다. 이미 켜진 서버는 건너뛴다. PC를 재시작한 뒤 한 번 누르면 된다. 새 프로젝트는 `start_all.py`의 `SITES`에 한 줄 더한다.
 
 폰 https 주소가 안 열리면 `tailscale-serve.cmd`를 더블클릭해 Tailscale 연결을 다시 연다.
 
 ## 폰 주소
 
-폰에서 Tailscale을 켜고 연다(2026-12-15 PC에서 18개 모두 응답 확인). 그 프로젝트 서버가 PC에서 켜져 있어야 한다. 원본은 볼트 각 프로젝트 `_카드.md`의 **폰 주소** 줄이고, 카드의 📱 링크도 거기서 읽는다.
+폰에서 Tailscale을 켜고 연다(2026-12-17 PC에서 21개 모두 응답 확인). 그 프로젝트 서버가 PC에서 켜져 있어야 한다. 원본은 볼트 각 프로젝트 `_카드.md`의 **폰 주소** 줄이고, 카드의 📱 링크도 거기서 읽는다.
 
 | 프로젝트 | 폰 주소 |
 |---|---|
@@ -33,11 +33,14 @@
 | projectmerge | https://desktop-usrebh4.tail2e5475.ts.net:8800/ |
 | moneylink | https://desktop-usrebh4.tail2e5475.ts.net:8810/ |
 | skillallabout | https://desktop-usrebh4.tail2e5475.ts.net:8820/ |
+| templitselec | https://desktop-usrebh4.tail2e5475.ts.net:8030/ |
 | detailpagemaker | http://100.106.67.91:8831/ |
 | makeup | http://100.106.67.91:8841/ |
 | stock | http://100.106.67.91:3001/ |
 | reaallabout | http://100.106.67.91:5173/ |
 | myfolder | http://100.106.67.91:5174/ |
+| writebase | http://100.106.67.91:5077/ |
+| allaboutdeploy | http://100.106.67.91:8780/tv (보기 전용 — 올리기 같은 작업은 PC에서만) |
 
 웹 화면이 없는 프로젝트(utubcopychange, 세컨브레인 만들기, 쇼츠 영상 제작, 주식 자동매매, 중고판매 자동화, 카톡 Claude 챗봇)는 폰 주소가 없다.
 
