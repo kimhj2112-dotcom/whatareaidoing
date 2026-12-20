@@ -89,3 +89,4 @@ allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
 3. `.env` 파일(allaboutdeploy, skillwrite, writebase)은 GitHub에 없으니 윈도우 PC에서 직접 옮긴다.
 4. 옵시디언 볼트는 `~/ObsidianVault`에 둔다. 다른 곳이면 `export VAULT_PATH=볼트경로`.
 5. 실행: `./start-all.sh` (모두 켜기) · `./stop-all.sh` (모두 끄기) · `./start.sh` (대시보드만) · `./tailscale-serve.sh` (폰 주소)
+6. 켤 때 저절로: 사용자 서비스 `whatareaidoing-autostart`가 PC가 켜지면 `autostart.sh`(서버 모두 켜기 + 폰 주소 열기)를 부른다. 끄기: `systemctl --user disable whatareaidoing-autostart` · 기록: `journalctl --user -u whatareaidoing-autostart`
