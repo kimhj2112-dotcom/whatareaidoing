@@ -136,6 +136,10 @@ function renderDashboard(data) {
         <span class="summary-label">막힌 연결 (⚠️)</span>
         <span class="summary-value ${blockedConnections > 0 ? 'has-warning' : ''}">${blockedConnections}건</span>
       </div>
+      <a class="summary-item" href="phone.html" style="text-decoration:none;color:inherit;">
+        <span class="summary-label">바로 가기</span>
+        <span class="summary-value">📱 폰 주소 모음</span>
+      </a>
     </header>
   `;
 

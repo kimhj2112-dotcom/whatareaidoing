@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>폰 주소 모음</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f6f7f9; color: #1d2330; }
+    h1 { font-size: 20px; margin: 4px 0 4px; }
+    p.note { margin: 0 0 16px; color: #667; font-size: 14px; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    a.site { display: block; padding: 14px 16px; background: #fff; border: 1px solid #dde1e8;
+             border-radius: 12px; text-decoration: none; color: inherit; }
+    a.site:active, a.site:hover { border-color: #3b6fe0; background: #f0f5ff; }
+    .name { font-size: 17px; font-weight: 600; }
+    .url { font-size: 13px; color: #3b6fe0; word-break: break-all; margin-top: 2px; }
+    .none { margin-top: 20px; font-size: 13px; color: #889; }
+  </style>
+</head>
+<body>
+  <h1>📱 폰 주소 모음</h1>
+  <p class="note">누르면 그 프로젝트가 새 창으로 열려요. 폰에서 Tailscale을 켜 두세요.</p>
+  <ul id="list"><li>불러오는 중…</li></ul>
+  <div class="none" id="none"></div>
+  <script>
+    // 볼트 카드의 폰 주소(PC에서 보면 PC 주소)를 data.json에서 읽어 누를 수 있는 목록으로 만든다
+    const ON_PC = ['127.0.0.1', 'localhost'].includes(location.hostname);
+    // 이 PC에서 아직 안 돌아가는 프로젝트는 목록에서 뺀다 (motionzip: GitHub 저장소가 없어 리눅스에 못 받음)
+    const HIDE = ['motionzip'];
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
+      const withUrl = [], without = [];
+      for (const p of d.projects) {
+        if (HIDE.includes(p.name)) continue;
+        const url = ON_PC ? (p.pcUrl || p.phoneUrl) : p.phoneUrl;
+        (url ? withUrl : without).push({ name: p.name, url });
+      }
+      withUrl.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      document.getElementById('list').innerHTML = withUrl.map(s =>
+        `<li><a class="site" href="${esc(s.url)}" target="_blank" rel="noopener">
+           <div class="name">${esc(s.name)}</div><div class="url">${esc(s.url)}</div></a></li>`).join('');
+      if (without.length) document.getElementById('none').textContent =
+        '웹 화면 없음: ' + without.map(s => s.name).join(', ') + ' · 이 PC에 없음: ' + HIDE.join(', ');
+    }).catch(() => { document.getElementById('list').innerHTML = '<li>목록을 못 불러왔어요. 새로고침해 주세요.</li>'; });
+  </script>
+</body>
+</html>
