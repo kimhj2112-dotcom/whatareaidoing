@@ -73,3 +73,15 @@
 | `data.json` | 자동으로 생기는 파일. GitHub에 올리지 않는다(`.gitignore`) |
 
 파이썬 3 표준 라이브러리만 쓴다. 설치할 것 없음.
+
+## 리눅스 컴퓨터에서 쓰기
+
+1. 이 저장소 하나만 먼저 받는다 (비공개라 로그인 필요):
+   ```bash
+   sudo apt install -y gh && gh auth login
+   gh repo clone kimhj2112-dotcom/whatareaidoing ~/whatareaidoing
+   ```
+2. `bash ~/whatareaidoing/setup-linux.sh` — 프로그램 설치, 모든 저장소 받기, 프로젝트별 설치를 한 번에 한다.
+3. `.env` 파일(allaboutdeploy, skillwrite, writebase)은 GitHub에 없으니 윈도우 PC에서 직접 옮긴다.
+4. 옵시디언 볼트는 `~/ObsidianVault`에 둔다. 다른 곳이면 `export VAULT_PATH=볼트경로`.
+5. 실행: `./start-all.sh` (모두 켜기) · `./stop-all.sh` (모두 끄기) · `./start.sh` (대시보드만) · `./tailscale-serve.sh` (폰 주소)

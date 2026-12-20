@@ -9,3 +9,6 @@ install-log.txt
 
 # Claude Code 개인 설정
 .claude/settings.local.json
+
+# 리눅스 start-all.sh가 남기는 서버 기록
+logs/

@@ -10,6 +10,7 @@
 """
 
 import json
+import os
 import re
 import sys
 from datetime import datetime
@@ -21,8 +22,14 @@ try:
 except AttributeError:
     pass
 
-# 볼트 위치 — 다른 PC에서 드라이브 글자가 다르면 이 한 줄만 고친다
-VAULT = Path(r"G:\내 드라이브\ObsidianVault")
+# 볼트 위치 — 환경변수 VAULT_PATH가 있으면 그 값을 쓴다.
+# 없으면 윈도우는 구글 드라이브(G:), 리눅스는 ~/ObsidianVault
+if os.environ.get("VAULT_PATH"):
+    VAULT = Path(os.environ["VAULT_PATH"]).expanduser()
+elif os.name == "nt":
+    VAULT = Path(r"G:\내 드라이브\ObsidianVault")
+else:
+    VAULT = Path.home() / "ObsidianVault"
 
 PROJECT_DIR = "1. Project"
 TABLE_NOTE = Path(PROJECT_DIR) / "프로젝트 대시보드" / "AI 비서 · 연결 현황.md"
