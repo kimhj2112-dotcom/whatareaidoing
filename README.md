@@ -16,31 +16,35 @@
 
 ## 폰 주소
 
-폰에서 Tailscale을 켜고 연다(2026-12-17 PC에서 21개 모두 응답 확인). 그 프로젝트 서버가 PC에서 켜져 있어야 한다. 원본은 볼트 각 프로젝트 `_카드.md`의 **폰 주소** 줄이고, 카드의 📱 링크도 거기서 읽는다.
+폰에서 Tailscale을 켜고 연다. 그 프로젝트 서버가 그 PC에서 켜져 있어야 한다. 윈도우 PC(desktop-usrebh4)는 2026-12-17, 리눅스 PC(rea)는 2026-12-21에 응답 확인. 원본은 볼트 각 프로젝트 `_카드.md`의 **폰 주소** 줄이고, 카드의 📱 링크도 거기서 읽는다.
 
-| 프로젝트 | 폰 주소 |
-|---|---|
-| 프로젝트 대시보드 | https://desktop-usrebh4.tail2e5475.ts.net/ |
-| motionzip | https://desktop-usrebh4.tail2e5475.ts.net:8765/ |
-| trendblog | https://desktop-usrebh4.tail2e5475.ts.net:8770/ |
-| makeshort | https://desktop-usrebh4.tail2e5475.ts.net:8771/ |
-| higsmake | https://desktop-usrebh4.tail2e5475.ts.net:8772/ |
-| makelong | https://desktop-usrebh4.tail2e5475.ts.net:8773/ |
-| makemusic | https://desktop-usrebh4.tail2e5475.ts.net:8774/ |
-| writebetter | https://desktop-usrebh4.tail2e5475.ts.net:8775/ |
-| adminoneroom | https://desktop-usrebh4.tail2e5475.ts.net:8777/ |
-| skillwrite | https://desktop-usrebh4.tail2e5475.ts.net:5000/ |
-| projectmerge | https://desktop-usrebh4.tail2e5475.ts.net:8800/ |
-| moneylink | https://desktop-usrebh4.tail2e5475.ts.net:8810/ |
-| skillallabout | https://desktop-usrebh4.tail2e5475.ts.net:8820/ |
-| templitselec | https://desktop-usrebh4.tail2e5475.ts.net:8030/ |
-| detailpagemaker | http://100.106.67.91:8831/ |
-| makeup | http://100.106.67.91:8841/ |
-| stock | http://100.106.67.91:3001/ |
-| reaallabout | http://100.106.67.91:5173/ |
-| myfolder | http://100.106.67.91:5174/ |
-| writebase | http://100.106.67.91:5077/ |
-| allaboutdeploy | http://100.106.67.91:8780/tv (보기 전용 — 올리기 같은 작업은 PC에서만) |
+| 프로젝트 | 윈도우 PC | 리눅스 PC |
+|---|---|---|
+| 프로젝트 대시보드 | https://desktop-usrebh4.tail2e5475.ts.net/ | https://rea.tail2e5475.ts.net/ |
+| motionzip | https://desktop-usrebh4.tail2e5475.ts.net:8765/ | ⚠️ 없음 (GitHub 저장소가 없어 리눅스에 못 받음) |
+| trendblog | https://desktop-usrebh4.tail2e5475.ts.net:8770/ | https://rea.tail2e5475.ts.net:8770/ |
+| makeshort | https://desktop-usrebh4.tail2e5475.ts.net:8771/ | https://rea.tail2e5475.ts.net:8771/ |
+| higsmake | https://desktop-usrebh4.tail2e5475.ts.net:8772/ | https://rea.tail2e5475.ts.net:8772/ |
+| makelong | https://desktop-usrebh4.tail2e5475.ts.net:8773/ | https://rea.tail2e5475.ts.net:8773/ |
+| makemusic | https://desktop-usrebh4.tail2e5475.ts.net:8774/ | https://rea.tail2e5475.ts.net:8774/ |
+| writebetter | https://desktop-usrebh4.tail2e5475.ts.net:8775/ | https://rea.tail2e5475.ts.net:8775/ |
+| adminoneroom | https://desktop-usrebh4.tail2e5475.ts.net:8777/ | https://rea.tail2e5475.ts.net:8777/ |
+| skillwrite | https://desktop-usrebh4.tail2e5475.ts.net:5000/ | https://rea.tail2e5475.ts.net:5000/ |
+| projectmerge | https://desktop-usrebh4.tail2e5475.ts.net:8800/ | https://rea.tail2e5475.ts.net:8800/ |
+| moneylink | https://desktop-usrebh4.tail2e5475.ts.net:8810/ | https://rea.tail2e5475.ts.net:8810/ |
+| skillallabout | https://desktop-usrebh4.tail2e5475.ts.net:8820/ | https://rea.tail2e5475.ts.net:8820/ |
+| templitselec | https://desktop-usrebh4.tail2e5475.ts.net:8030/ | https://rea.tail2e5475.ts.net:8030/ |
+| detailpagemaker | http://100.106.67.91:8831/ | http://100.111.110.119:8831/ |
+| makeup | http://100.106.67.91:8841/ | http://100.111.110.119:8841/ |
+| stock | http://100.106.67.91:3001/ | http://100.111.110.119:3001/ |
+| reaallabout | http://100.106.67.91:5173/ | http://100.111.110.119:5173/ |
+| myfolder | http://100.106.67.91:5174/ | http://100.111.110.119:5174/ |
+| writebase | http://100.106.67.91:5077/ | http://100.111.110.119:5077/ |
+| allaboutdeploy | http://100.106.67.91:8780/tv | http://100.111.110.119:8780/tv |
+
+allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
+
+카드의 📱 · 💻 링크는 `_카드.md`에 윈도우 PC 주소로 적혀 있어도, 대시보드가 도는 PC의 Tailscale 주소로 바뀌어 나온다(`build_data.py`의 `localize`). 2026-12-21 리눅스 PC에서 링크 42개 중 40개 응답 확인(motionzip만 안 열림).
 
 웹 화면이 없는 프로젝트(utubcopychange, 세컨브레인 만들기, 쇼츠 영상 제작, 주식 자동매매, 중고판매 자동화, 카톡 Claude 챗봇)는 폰 주소가 없다.
 

@@ -76,12 +76,44 @@ def card_url(card, label):
     return m.group(0) if m else ""
 
 
+# 카드의 폰 주소는 윈도우 PC 기준이다. 다른 PC에서 돌리면 그 PC의 Tailscale 이름 · IP로 바꿔 준다.
+CARD_HOST = "desktop-usrebh4.tail2e5475.ts.net"
+CARD_IP = "100.106.67.91"
+
+
+def _this_pc():
+    """(Tailscale 이름, IP). 알 수 없으면 (None, None)."""
+    import subprocess
+    try:
+        r = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=5)
+        me = json.loads(r.stdout)["Self"]
+        return me["DNSName"].rstrip("."), me["TailscaleIPs"][0]
+    except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError):
+        return None, None
+
+
+THIS_HOST, THIS_IP = _this_pc()
+
+
+def localize(url):
+    if url and THIS_HOST and THIS_HOST != CARD_HOST:
+        url = url.replace(CARD_HOST, THIS_HOST).replace(CARD_IP, THIS_IP)
+    return url
+
+
 def phone_url(card):
-    return card_url(card, "폰 주소")
+    return localize(card_url(card, "폰 주소"))
+
+
+# 리눅스에서는 adminoneroom이 8777 대신 8778에서 돈다 (start_all.py 참고)
+PC_PORT_FIX = {} if os.name == "nt" else {":8777/": ":8778/"}
 
 
 def pc_url(card):
-    return card_url(card, "PC 주소")
+    url = localize(card_url(card, "PC 주소"))
+    for old, new in PC_PORT_FIX.items():
+        url = url.replace(old, new)
+    return url
 
 
 def first_paragraph(card):
