@@ -78,12 +78,12 @@ def sync(repo):
     code, out = git(repo, "fetch", "-q", "origin", timeout=180)
     if code:
         return f"받기 실패: {out.splitlines()[-1] if out else code}", True
+    if git(repo, "rev-parse", "-q", "--verify", "HEAD")[0]:
+        return "", False  # 커밋이 하나도 없는 빈 저장소
     up = f"origin/{branch}"
     if git(repo, "rev-parse", "-q", "--verify", up)[0]:
-        if DRY:
-            return "GitHub에 브랜치 없음 → 올릴 예정", False
-        code, out = git(repo, "push", "-q", "-u", "origin", branch, timeout=180)
-        return ("새 브랜치 올림", False) if code == 0 else (f"올리기 실패: {out}", True)
+        # GitHub에 없는 브랜치는 올리지 않는다(공개 저장소일 수도 있다). 올릴지는 사람이 정한다.
+        return f"'{branch}' 브랜치는 이 PC에만 있음 → 올리지 않음", False
     _, counts = git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}")
     ahead, behind = (int(x) for x in counts.split())
     if not ahead and not behind:
