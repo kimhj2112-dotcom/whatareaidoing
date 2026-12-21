@@ -25,8 +25,8 @@
   <script>
     // 볼트 카드의 폰 주소(PC에서 보면 PC 주소)를 data.json에서 읽어 누를 수 있는 목록으로 만든다
     const ON_PC = ['127.0.0.1', 'localhost'].includes(location.hostname);
-    // 이 PC에서 아직 안 돌아가는 프로젝트는 목록에서 뺀다 (motionzip: GitHub 저장소가 없어 리눅스에 못 받음)
-    const HIDE = ['motionzip'];
+    // 이 PC에서 아직 안 돌아가는 프로젝트는 목록에서 뺀다 (지금은 없음 — motionzip도 두 PC에서 돈다)
+    const HIDE = [];
     const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
       const withUrl = [], without = [];
