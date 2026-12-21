@@ -75,7 +75,7 @@ def agent_title(name):
 def claude_prompt(name):
     return (
         f"옵시디언 프로젝트 「{name}」를 이어서 하자.\n"
-        f"폴더: {build_data.PROJECT_DIR}\\{name}\n"
+        f"폴더: {Path(build_data.PROJECT_DIR) / name}\n"
         "먼저 볼트의 CLAUDE.md를 읽고, 이 폴더의 _카드.md · 할 일.md · 가장 최근 진행 기록을 읽은 뒤\n"
         "지금 상태와 다음 할 일을 3줄로 정리해 줘. 노트는 내가 시키기 전에는 고치지 마."
     )

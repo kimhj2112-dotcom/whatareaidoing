@@ -21,6 +21,7 @@ except AttributeError:
 HOME = Path.home()
 DASHBOARD_PORT = 8766
 WAIT_SECONDS = 60
+ADMIN_PORT = 8777 if os.name == "nt" else 8778  # 폰 주소는 둘 다 https 8777
 
 # (이름, 포트, 홈 폴더 아래 위치, 켜는 명령, 환경변수)
 SITES = [
@@ -33,7 +34,8 @@ SITES = [
     ("makemusic", 8774, "makemusic", "python server.py", {}),
     ("writebetter", 8775, "writebetter", "python server.py", {"WRITEBETTER_MODE": "auto"}),
     ("skillwrite", 5000, "skillwrite", "python app.py", {}),
-    ("adminoneroom", 8778, "adminoneroom", "python server.py --no-browser", {"ADMIN_PORT": "8778"}),
+    # 리눅스는 `tailscale serve`가 Tailscale IP의 8777을 잡고 있어서(0.0.0.0에 여는 서버와 부딪힘) 8778에서 켠다
+    ("adminoneroom", ADMIN_PORT, "adminoneroom", "python server.py --no-browser", {"ADMIN_PORT": str(ADMIN_PORT)}),
     ("projectmerge", 8800, "projectmerge", "python server.py", {}),
     ("moneylink", 8811, "moneylink", "python -m http.server 8811 --bind 127.0.0.1", {}),
     ("skillallabout", 8821, "skillallabout", "python -m http.server 8821 --bind 127.0.0.1", {}),

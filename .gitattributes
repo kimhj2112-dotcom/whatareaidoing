@@ -1,7 +1,23 @@
+# 윈도우 · 리눅스 두 PC에서 같이 커밋한다. 어느 PC에서 커밋해도 저장소 안은 LF로 맞춘다.
+# (윈도우 git의 core.autocrlf 설정과 상관없이 이 파일이 우선한다)
+
+# 기본: 글자 파일은 저장소 · 작업 폴더 모두 LF (파이썬 · html · js · css · md · json 등)
+* text=auto eol=lf
+
+# 리눅스 셸 스크립트 — CRLF가 섞이면 리눅스에서 안 돈다
 *.sh text eol=lf
 
-# 윈도우·리눅스 어디서 받아도 줄바꿈이 같게
-* text=auto
+# 윈도우 배치 · 파워셸 — LF면 한글 줄을 잘못 읽을 수 있어서 작업 폴더에는 CRLF로 꺼낸다
 *.cmd text eol=crlf
 *.bat text eol=crlf
 *.ps1 text eol=crlf
+
+# 바이너리 — 줄바꿈을 건드리지 않는다
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary

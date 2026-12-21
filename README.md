@@ -100,3 +100,12 @@ allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
 - **코드를 고친 뒤** — 고친 컴퓨터에서 `git push`, 다른 컴퓨터에서 `git pull`. 양쪽에서 따로 고치면 pull이 막힌다.
 - **윈도우 전용 기능** — 탐색기로 폴더 열기(화면 없는 리눅스에서는 '열 수 없어요'라고 알려 준다), 사진 OCR(adminoneroom), TV 보내기(writebase), Audacity(makemusic), 윈도우 알림은 리눅스에서 동작하지 않는다.
 - **motionzip** — 2026-12-21부터 GitHub 비공개 저장소. 받은 영상(`videos/`)과 보관함 기록은 컴퓨터마다 따로 둔다.
+
+## 두 PC에서 커밋하기
+
+윈도우 노트북과 리눅스 PC 둘 다 이 저장소에 커밋한다. 서로 망가뜨리지 않게:
+
+- **줄바꿈** — `.gitattributes`가 정한다. 저장소 안은 모두 LF, 윈도우 배치 파일(`.cmd` · `.bat` · `.ps1`)만 작업 폴더에서 CRLF. 윈도우 git 설정(`core.autocrlf`)과 상관없다.
+- **PC마다 다른 값은 코드 안에서 나눈다** — `os.name == "nt"`(윈도우)로 갈라 쓴다. 볼트 위치(`build_data.py`), adminoneroom 포트(윈도우 8777 · 리눅스 8778, `start_all.py`), 서버 켜는 방식, `.venv` 경로. 한쪽 PC 값으로 덮어쓰지 않는다.
+- **PC에만 있는 파일은 올리지 않는다** — `data.json`, `logs/`, `.env`, `.claude/settings.local.json`(`.gitignore`).
+- **커밋 전에** `git pull`로 다른 PC의 커밋을 먼저 받는다.
