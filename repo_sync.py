@@ -75,7 +75,11 @@ def sync(repo):
     code, branch = git(repo, "branch", "--show-current")
     if code or not branch:
         return "브랜치가 없음(detached)이라 건너뜀", True
-    code, out = git(repo, "fetch", "-q", "origin", timeout=180)
+    for _ in range(3):  # GitHub가 가끔 빈 응답을 준다 → 잠깐 쉬고 다시
+        code, out = git(repo, "fetch", "-q", "--prune", "origin", timeout=180)
+        if code == 0:
+            break
+        time.sleep(5)
     if code:
         return f"받기 실패: {out.splitlines()[-1] if out else code}", True
     if git(repo, "rev-parse", "-q", "--verify", "HEAD")[0]:
@@ -136,7 +140,7 @@ def main():
             except subprocess.TimeoutExpired:
                 return repo, "시간 초과(네트워크 확인)", True
 
-        with ThreadPoolExecutor(max_workers=6) as pool:  # 저장소끼리는 따로라 같이 돌려도 된다
+        with ThreadPoolExecutor(max_workers=3) as pool:  # 저장소끼리는 따로라 같이 돌려도 된다
             results = list(pool.map(one, list(repos())))
         for repo, what, bad in results:
             if what:
