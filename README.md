@@ -21,7 +21,7 @@
 | 프로젝트 | 윈도우 PC | 리눅스 PC |
 |---|---|---|
 | 프로젝트 대시보드 | https://desktop-usrebh4.tail2e5475.ts.net/ | https://rea.tail2e5475.ts.net/ |
-| motionzip | https://desktop-usrebh4.tail2e5475.ts.net:8765/ | ⚠️ 없음 (GitHub 저장소가 없어 리눅스에 못 받음) |
+| motionzip | https://desktop-usrebh4.tail2e5475.ts.net:8765/ | https://rea.tail2e5475.ts.net:8765/ |
 | trendblog | https://desktop-usrebh4.tail2e5475.ts.net:8770/ | https://rea.tail2e5475.ts.net:8770/ |
 | makeshort | https://desktop-usrebh4.tail2e5475.ts.net:8771/ | https://rea.tail2e5475.ts.net:8771/ |
 | higsmake | https://desktop-usrebh4.tail2e5475.ts.net:8772/ | https://rea.tail2e5475.ts.net:8772/ |
@@ -44,7 +44,7 @@
 
 allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
 
-카드의 📱 · 💻 링크는 `_카드.md`에 윈도우 PC 주소로 적혀 있어도, 대시보드가 도는 PC의 Tailscale 주소로 바뀌어 나온다(`build_data.py`의 `localize`). 2026-12-21 리눅스 PC에서 링크 42개 중 40개 응답 확인(motionzip만 안 열림).
+카드의 📱 · 💻 링크는 `_카드.md`에 윈도우 PC 주소로 적혀 있어도, 대시보드가 도는 PC의 Tailscale 주소로 바뀌어 나온다(`build_data.py`의 `localize`). 2026-12-21 리눅스 PC에서 링크 42개 모두 응답 확인(motionzip은 저장소를 받은 뒤 확인).
 
 웹 화면이 없는 프로젝트(utubcopychange, 세컨브레인 만들기, 쇼츠 영상 제작, 주식 자동매매, 중고판매 자동화, 카톡 Claude 챗봇)는 폰 주소가 없다.
 
