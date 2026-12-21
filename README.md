@@ -109,3 +109,20 @@ allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
 - **PC마다 다른 값은 코드 안에서 나눈다** — `os.name == "nt"`(윈도우)로 갈라 쓴다. 볼트 위치(`build_data.py`), adminoneroom 포트(윈도우 8777 · 리눅스 8778, `start_all.py`), 서버 켜는 방식, `.venv` 경로. 한쪽 PC 값으로 덮어쓰지 않는다.
 - **PC에만 있는 파일은 올리지 않는다** — `data.json`, `logs/`, `.env`, `.claude/settings.local.json`(`.gitignore`).
 - **커밋 전에** `git pull`로 다른 PC의 커밋을 먼저 받는다.
+
+## 옵시디언 볼트를 두 PC에서 같이 쓰기
+
+- **윈도우** — 구글 드라이브 앱이 `G:\내 드라이브\ObsidianVault`를 알아서 맞춘다. 할 일 없음.
+- **리눅스** — `./vault-sync.sh`가 `~/ObsidianVault` ↔ 구글 드라이브 `ObsidianVault`를 양쪽으로 맞춘다(rclone bisync, 리모트 이름 `gdrive:`).
+  - 처음 한 번, 또는 `vault-sync-filters.txt`를 고친 뒤: `./vault-sync.sh --resync`
+  - 바꾸지 않고 보기만: `./vault-sync.sh --dry-run` · 기록: `logs/vault-sync.log`
+  - 한 번에 20% 넘게 지워지면 멈춘다(실수 방지). 확인 후 `--resync`.
+- **충돌** — 동기화 사이에 같은 노트를 두 PC에서 고치면 지우지 않고 `노트.md..path1`(리눅스) · `노트.md..path2`(윈도우) 둘 다 남는다. 합친 뒤 원래 이름으로 하나만 두고 나머지를 지운다.
+- **동기화하지 않는 것** — Obsidian 화면 배치(`.obsidian/workspace.json`, PC마다 다름), 구글 문서 바로가기(`.gdoc`). `vault-sync-filters.txt` 참고.
+- **5분마다 저절로 (리눅스)** — 사용자 서비스 `vault-sync.timer`. 켜기:
+  ```bash
+  cp ~/whatareaidoing/systemd/vault-sync.* ~/.config/systemd/user/
+  systemctl --user daemon-reload && systemctl --user enable --now vault-sync.timer
+  ```
+  끄기: `systemctl --user disable --now vault-sync.timer` · 기록: `journalctl --user -u vault-sync`
+- 충돌을 줄이려면: 한 PC에서 일을 끝내면 1~2분 기다렸다가 다른 PC에서 시작한다(윈도우 드라이브 업로드 + 리눅스 5분 주기).

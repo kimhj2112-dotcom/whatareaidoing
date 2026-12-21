@@ -1,0 +1,10 @@
+[Unit]
+Description=Two-way sync of Obsidian vault with Google Drive (whatareaidoing/vault-sync.sh)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/whatareaidoing/vault-sync.sh
+TimeoutStartSec=900

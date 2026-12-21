@@ -1,0 +1,14 @@
+# vault-sync.sh가 동기화에서 빼는 것. 이 파일을 고치면 다음 한 번은 ./vault-sync.sh --resync
+# PC마다 다른 Obsidian 화면 배치 — 열 때마다 바뀌어서 두 PC가 늘 부딪힌다
+- .obsidian/workspace.json
+- .obsidian/workspace-mobile.json
+- **/.obsidian/workspace.json
+# 구글 문서 바로가기(.gdoc) — 진짜 파일이 아니라 옮길 수 없다
+- *.gdoc
+- *.gsheet
+- *.gslides
+# 운영체제 찌꺼기
+- .DS_Store
+- Thumbs.db
+- desktop.ini
+- ~$*

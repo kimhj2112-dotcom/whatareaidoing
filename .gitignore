@@ -19,3 +19,6 @@ venv/
 node_modules/
 .env
 logs/*.pid
+
+# rclone bisync가 필터 파일 옆에 만드는 확인값 (PC마다 다름)
+vault-sync-filters.txt.md5
