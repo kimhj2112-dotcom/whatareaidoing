@@ -126,3 +126,16 @@ allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
   ```
   끄기: `systemctl --user disable --now vault-sync.timer` · 기록: `journalctl --user -u vault-sync`
 - 충돌을 줄이려면: 한 PC에서 일을 끝내면 1~2분 기다렸다가 다른 PC에서 시작한다(윈도우 드라이브 업로드 + 리눅스 5분 주기).
+
+## 두 PC 자동 동기화 (한 번 켜 두면 끝)
+
+| 무엇 | 윈도우 | 리눅스 |
+|---|---|---|
+| 프로젝트 코드 ↔ GitHub | `install-sync-windows.cmd` 더블클릭 → 10분마다 `repo_sync.py` | `./install-sync-linux.sh` → `repo-sync.timer` 10분마다 |
+| 옵시디언 볼트 ↔ 구글 드라이브 | 구글 드라이브 앱 | `vault-sync.timer` 5분마다 |
+| 구글 드라이브 폴더 | `G:\내 드라이브` | `~/GoogleDrive` (`gdrive-mount.service`, rclone mount) |
+
+- **repo_sync.py가 하는 일** — 다른 PC가 올린 커밋 받기, 이 PC에서 커밋만 하고 안 올린 것 올리기. **커밋은 저절로 만들지 않는다** → 작업이 끝나면 커밋만 해 두면 10분 안에 다른 PC로 간다.
+- **손볼 게 생기면** — 양쪽에서 같은 곳을 고쳤거나 고치던 파일과 겹치면 건드리지 않고 `logs/repo-sync-problems.txt`에 적는다(리눅스는 알림도 뜬다). 그 저장소에서 `git pull --rebase` 후 직접 합친다.
+- **코드를 받은 뒤 서버** — 켜져 있는 서버는 옛 코드로 계속 돈다. 바로 쓰려면 그 서버를 껐다 켠다(`./stop-all.sh && ./start-all.sh`).
+- 지금 한 번 돌리기: `python repo_sync.py` · 미리 보기: `python repo_sync.py --dry-run` · 기록: `logs/repo-sync.log`

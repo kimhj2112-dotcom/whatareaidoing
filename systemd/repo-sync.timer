@@ -1,0 +1,10 @@
+[Unit]
+Description=Run repo-sync every 10 minutes and shortly after boot
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

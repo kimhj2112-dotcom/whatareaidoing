@@ -1,0 +1,168 @@
+"""두 PC(윈도우 · 리눅스)의 프로젝트 저장소를 GitHub와 맞춘다. 10분마다 저절로 돈다.
+
+- 다른 PC가 올린 커밋을 받는다 (fast-forward만. 내 PC의 고치던 파일은 건드리지 않는다)
+- 이 PC에서 커밋해 두고 안 올린 것을 올린다
+- 양쪽에 서로 다른 커밋이 있으면: 고치던 파일이 없을 때만 내 커밋을 위로 다시 얹는다(rebase).
+  부딪히면 되돌리고 알려만 준다 → 사람이(또는 클로드가) 합친다.
+- 커밋은 절대 저절로 만들지 않는다. 고치던 파일은 그대로 둔다.
+
+    python repo_sync.py            한 번 돌리기 (결과를 화면에 보여 준다)
+    python repo_sync.py --dry-run  바꾸지 않고 무엇을 할지만 보기
+
+기록: logs/repo-sync.log · 손봐야 할 것: logs/repo-sync-problems.txt (없으면 문제 없음)
+"""
+
+import os
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except AttributeError:
+    pass
+
+WINDOWS = os.name == "nt"
+HOME = Path.home()
+OWNER = "kimhj2112-dotcom"  # 이 계정 저장소만 맞춘다 (남의 저장소를 받아 둔 것은 건드리지 않는다)
+EXTRA = [HOME / "OneDrive/문서/GitHub/detailpagemaker"] if WINDOWS else []
+HERE = Path(__file__).resolve().parent
+LOG_DIR = HERE / "logs"
+LOG = LOG_DIR / "repo-sync.log"
+PROBLEMS = LOG_DIR / "repo-sync-problems.txt"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+DRY = "--dry-run" in sys.argv
+
+
+def git(repo, *args, timeout=120):
+    r = subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=timeout, creationflags=NO_WINDOW,
+        env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+    )
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def repos():
+    seen = set()
+    for d in sorted([*HOME.iterdir(), *EXTRA], key=lambda p: p.name.lower()):
+        try:
+            if not (d / ".git").exists():
+                continue
+            real = d.resolve()
+        except OSError:
+            continue
+        if real in seen:
+            continue
+        code, url = git(d, "remote", "get-url", "origin")
+        if code == 0 and f"/{OWNER}/" in url:
+            seen.add(real)
+            yield d
+
+
+def busy(repo):
+    g = repo / ".git"
+    return any((g / x).exists() for x in ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD"))
+
+
+def sync(repo):
+    """(무엇을 했는지, 문제면 True)"""
+    if busy(repo):
+        return "합치는 중(rebase/merge)이라 건너뜀", True
+    code, branch = git(repo, "branch", "--show-current")
+    if code or not branch:
+        return "브랜치가 없음(detached)이라 건너뜀", True
+    code, out = git(repo, "fetch", "-q", "origin", timeout=180)
+    if code:
+        return f"받기 실패: {out.splitlines()[-1] if out else code}", True
+    up = f"origin/{branch}"
+    if git(repo, "rev-parse", "-q", "--verify", up)[0]:
+        if DRY:
+            return "GitHub에 브랜치 없음 → 올릴 예정", False
+        code, out = git(repo, "push", "-q", "-u", "origin", branch, timeout=180)
+        return ("새 브랜치 올림", False) if code == 0 else (f"올리기 실패: {out}", True)
+    _, counts = git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}")
+    ahead, behind = (int(x) for x in counts.split())
+    if not ahead and not behind:
+        return "", False
+    dirty = bool(git(repo, "status", "--porcelain", "--untracked-files=no")[1])
+    if DRY:
+        return f"올릴 커밋 {ahead} · 받을 커밋 {behind}{' · 고치던 파일 있음' if dirty else ''}", False
+
+    if behind and not ahead:
+        code, out = git(repo, "merge", "-q", "--ff-only", up)
+        if code:
+            return f"받을 커밋 {behind}개가 고치던 파일과 겹쳐 못 받음 → 커밋하거나 되돌린 뒤 다시", True
+        return f"받음 {behind}", False
+
+    if behind and ahead:
+        if dirty:
+            return f"양쪽에 다른 커밋(내 {ahead} · GitHub {behind}) + 고치던 파일 → 직접 합치기", True
+        code, out = git(repo, "rebase", "-q", up)
+        if code:
+            git(repo, "rebase", "--abort")
+            return f"양쪽에 다른 커밋이 같은 곳을 고쳐서 못 합침(내 {ahead} · GitHub {behind}) → 직접 합치기", True
+    code, out = git(repo, "push", "-q", "origin", branch, timeout=180)
+    if code:
+        return f"올리기 실패: {out.splitlines()[-1] if out else code}", True
+    return (f"받음 {behind} · 올림 {ahead}" if behind else f"올림 {ahead}"), False
+
+
+def notify(text):
+    if WINDOWS:
+        return  # 윈도우는 대시보드 카드 · logs/repo-sync-problems.txt 로 본다
+    try:
+        subprocess.run(["notify-send", "저장소 동기화: 손볼 것 있음", text], timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def main():
+    LOG_DIR.mkdir(exist_ok=True)
+    lock = LOG_DIR / "repo-sync.lock"
+    try:  # 한 번에 하나만. 30분 넘은 잠금은 죽은 것으로 본다
+        if lock.exists() and time.time() - lock.stat().st_mtime < 1800:
+            print("이미 동기화 중이에요.")
+            return 0
+        lock.write_text(str(os.getpid()))
+        lines, problems = [], []
+
+        def one(repo):
+            try:
+                return repo, *sync(repo)
+            except subprocess.TimeoutExpired:
+                return repo, "시간 초과(네트워크 확인)", True
+
+        with ThreadPoolExecutor(max_workers=6) as pool:  # 저장소끼리는 따로라 같이 돌려도 된다
+            results = list(pool.map(one, list(repos())))
+        for repo, what, bad in results:
+            if what:
+                line = f"{repo.name}: {what}"
+                lines.append(line)
+                (problems if bad else []).append(line)
+                print(("  ! " if bad else "    ") + line)
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        with LOG.open("a", encoding="utf-8") as f:
+            f.write(f"===== {stamp} {'(dry-run) ' if DRY else ''}{len(lines)}건\n" + "".join(l + "\n" for l in lines))
+        if not DRY:
+            if problems:
+                PROBLEMS.write_text(f"{stamp}\n" + "\n".join(problems) + "\n", encoding="utf-8")
+                notify("\n".join(problems[:5]))
+            elif PROBLEMS.exists():
+                PROBLEMS.unlink()
+        if not lines:
+            print("모두 GitHub와 같아요.")
+        return 1 if problems else 0
+    finally:
+        try:
+            if lock.exists() and lock.read_text().strip() == str(os.getpid()):
+                lock.unlink()
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())
