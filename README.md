@@ -90,3 +90,13 @@ allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
 4. 옵시디언 볼트는 `~/ObsidianVault`에 둔다. 다른 곳이면 `export VAULT_PATH=볼트경로`.
 5. 실행: `./start-all.sh` (모두 켜기) · `./stop-all.sh` (모두 끄기) · `./start.sh` (대시보드만) · `./tailscale-serve.sh` (폰 주소)
 6. 켤 때 저절로: 사용자 서비스 `whatareaidoing-autostart`가 PC가 켜지면 `autostart.sh`(서버 모두 켜기 + 폰 주소 열기)를 부른다. 끄기: `systemctl --user disable whatareaidoing-autostart` · 기록: `journalctl --user -u whatareaidoing-autostart`
+
+### 윈도우 · 리눅스 함께 쓸 때
+
+- **구글 드라이브 폴더** — 윈도우는 `G:\내 드라이브`, 리눅스는 `~/GoogleDrive`를 기본으로 쓴다(rclone 등으로 그 자리에 연결). 프로젝트별로 바꾸려면 환경변수: trendblog `TRENDBLOG_DRIVE` · makelong `MAKELONG_MUSIC` · makemusic `MAKEMUSIC_DIR` · writebetter `WRITEBETTER_DRIVE` · writebase `DRIVE_DIR`/`MEMO_DIR` · allaboutdeploy `DRIVE_ROOT` · projectmerge `VAULT`(또는 `VAULT_PATH`).
+- **줄바꿈 · 설치 폴더** — 모든 저장소에 `.gitattributes`(줄바꿈 고정)와 `.gitignore`(`.venv/` · `node_modules/` · `.env`)가 있어서, 리눅스에서 설치해도 git에 변경으로 잡히지 않는다.
+- **작업 기록(`data/jobs.json` 등)** — 컴퓨터마다 따로 생기고 GitHub에 올라가지 않는다. 그래서 윈도우에서 만든 작업은 리눅스 화면에 안 보인다(반대도 같다).
+- **같은 작업은 한 컴퓨터에서만** — 두 컴퓨터에서 같은 프로젝트 작업을 동시에 돌리면 구글 드라이브 · 볼트에 같은 파일을 서로 덮어쓴다.
+- **코드를 고친 뒤** — 고친 컴퓨터에서 `git push`, 다른 컴퓨터에서 `git pull`. 양쪽에서 따로 고치면 pull이 막힌다.
+- **윈도우 전용 기능** — 탐색기로 폴더 열기(화면 없는 리눅스에서는 '열 수 없어요'라고 알려 준다), 사진 OCR(adminoneroom), TV 보내기(writebase), Audacity(makemusic), 윈도우 알림은 리눅스에서 동작하지 않는다.
+- **motionzip** — 2026-12-21부터 GitHub 비공개 저장소. 받은 영상(`videos/`)과 보관함 기록은 컴퓨터마다 따로 둔다.

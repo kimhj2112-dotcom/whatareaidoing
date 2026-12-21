@@ -1,1 +1,7 @@
 *.sh text eol=lf
+
+# 윈도우·리눅스 어디서 받아도 줄바꿈이 같게
+* text=auto
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

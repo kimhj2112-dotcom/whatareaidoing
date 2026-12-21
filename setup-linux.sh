@@ -67,6 +67,7 @@ cat <<'EOF'
   1) .env 파일 옮기기 (GitHub에 안 올라감): allaboutdeploy, skillwrite, writebase
      예) scp T470@<윈도우PC주소>:C:/Users/T470/writebase/.env ~/writebase/
   2) 옵시디언 볼트를 ~/ObsidianVault 에 두기 (다른 곳이면: export VAULT_PATH=볼트경로)
+     구글 드라이브(윈도우 G:\내 드라이브)는 ~/GoogleDrive 에 연결 (rclone 등)
   3) 서버 켜기:   ~/whatareaidoing/start-all.sh
      대시보드만:  ~/whatareaidoing/start.sh
 EOF
