@@ -22,3 +22,6 @@ logs/*.pid
 
 # rclone bisync가 필터 파일 옆에 만드는 확인값 (PC마다 다름)
 vault-sync-filters.txt.md5
+
+# Paseo가 PC마다 만드는 작업 공간 설정
+paseo.json

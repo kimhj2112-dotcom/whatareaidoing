@@ -53,7 +53,8 @@ for name in "${REPOS[@]}"; do
   for pkg in "$dir/package.json" "$dir/my-app/package.json"; do
     if [ -f "$pkg" ]; then
       echo "  npm  $name/$(basename "$(dirname "$pkg")")"
-      (cd "$(dirname "$pkg")" && npm install --silent) || echo "  ! $name: npm 설치 실패"
+      # npm ci: package-lock.json을 고치지 않는다(리눅스 npm이 윈도우와 다르게 다시 써서 git에 변경으로 잡히던 문제)
+      (cd "$(dirname "$pkg")" && { npm ci --silent || { npm install --silent && git checkout -q -- package-lock.json 2>/dev/null; }; }) || echo "  ! $name: npm 설치 실패"
     fi
   done
 done
