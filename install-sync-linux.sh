@@ -12,5 +12,6 @@ cp systemd/gdrive-mount.service systemd/vault-sync.service systemd/vault-sync.ti
 cp systemd/whatareaidoing-autostart.service.d/after-gdrive.conf "$U/whatareaidoing-autostart.service.d/"
 systemctl --user daemon-reload
 systemctl --user enable --now gdrive-mount.service vault-sync.timer repo-sync.timer
+systemctl --user restart vault-sync.timer repo-sync.timer   # 타이머 설정을 바꿨을 때 새 설정으로
 loginctl enable-linger "$USER" 2>/dev/null || true   # 로그인 전에도(재부팅 직후) 돌게
 systemctl --user --no-pager list-timers vault-sync.timer repo-sync.timer
