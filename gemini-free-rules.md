@@ -10,6 +10,8 @@
 
 ## 2. API 키 · MCP를 쓸 때 — 결제 없는 키만
 - `~/.claude.json`의 `gemini` MCP와 스크립트의 `GEMINI_API_KEY`는 **결제 계정을 연결하지 않은 프로젝트의 키**여야 한다 (무료 등급만 됨 → 유료 모델은 돈 대신 실패).
+  키 바꾸기: 윈도우 `~/whatareaidoing/set-free-gemini-key.cmd` 더블클릭 / 리눅스 `~/whatareaidoing/set-free-gemini-key.sh`. PC마다 한 번씩 (키는 PC에만 저장).
+  윈도우 · 리눅스 모두 이 규칙이 같다 — 이 파일은 `two-pc-rules.md`가 불러오므로 두 PC의 모든 프로젝트에 적용된다.
 - 이름에 `pro-image` · `imagen` · `veo` 가 들어간 모델, 그리고 Pro 모델은 고르지 않는다. 기본 · flash · flash-lite 만.
 - 429(할당량) · 403 · billing 오류가 나면 **다른 모델로 돌려 다시 시도하지 않는다.** 결제를 켜거나 키를 바꾸지 말고 3번으로 넘어간다.
 - 예외: 지시서가 사용자가 허락한 요금이라고 적어 둔 것(배경음악 `make_song.py` · `song.py`, 곡당 약 0.08달러)만 그대로 둔다.
