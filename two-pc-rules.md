@@ -10,3 +10,5 @@
 - **볼트 · 구글 드라이브** — 윈도우 `G:\내 드라이브\…`, 리눅스 `~/ObsidianVault`(5분마다 양방향) · `~/GoogleDrive`(rclone mount). 같은 노트를 두 PC에서 몇 분 안에 고치지 않는다. `노트.md..path1` / `..path2`는 충돌본 → 지우지 말고 사용자에게 알린다.
 - **켜져 있는 서버는 옛 코드로 돈다.** 코드를 받은 뒤 바로 써야 하면 그 서버만 껐다 켠다.
 - 자세히: `~/whatareaidoing/README.md`의 「두 PC」 절.
+
+@~/whatareaidoing/gemini-free-rules.md
