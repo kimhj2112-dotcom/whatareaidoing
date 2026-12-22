@@ -5,6 +5,8 @@
   1. ~/.claude.json 의 gemini MCP 키 (전역 + 프로젝트별 모두)   — 바꾸기 전 .bak 으로 복사
   2. 저장소들(이 폴더의 형제 폴더) .env 에 있는 GEMINI_API_KEY= 줄
   3. 윈도우: 사용자 환경변수 GEMINI_API_KEY
+     리눅스: ~/.config/environment.d/60-gemini.conf (나만 읽기) + .bashrc · .profile 에서 읽기
+  → 모든 프로젝트가 GEMINI_API_KEY 를 이 값으로 읽는다. 프로젝트마다 따로 넣을 필요 없다.
 음악용 GEMINI_MUSIC_KEY 는 건드리지 않는다 (사용자가 허락한 유료 키).
 키는 화면 · 로그 · 저장소 어디에도 남기지 않는다.
 """
@@ -79,6 +81,26 @@ def set_windows_env(key):
     return "윈도우 사용자 환경변수 GEMINI_API_KEY"
 
 
+LINUX_ENV = HOME / ".config" / "environment.d" / "60-gemini.conf"  # systemd 사용자 서비스(Paseo 등)도 읽는다
+SOURCE_LINE = f'[ -f "{LINUX_ENV}" ] && {{ set -a; . "{LINUX_ENV}"; set +a; }}  # 제미나이 무료 키 (set-free-gemini-key)'
+
+
+def set_linux_env(key):
+    """리눅스: 키 파일 하나(나만 읽기)에 두고, 터미널(.bashrc · .profile)이 그것을 읽게 한다."""
+    LINUX_ENV.parent.mkdir(parents=True, exist_ok=True)
+    rows = [r for r in (LINUX_ENV.read_text(encoding="utf-8").splitlines() if LINUX_ENV.is_file() else [])
+            if r.partition("=")[0].strip() != NAME]
+    fd = os.open(LINUX_ENV, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("\n".join(rows + [f"{NAME}={key}"]) + "\n")
+    os.chmod(LINUX_ENV, 0o600)
+    for rc in (HOME / ".bashrc", HOME / ".profile"):
+        text = rc.read_text(encoding="utf-8") if rc.is_file() else ""
+        if str(LINUX_ENV) not in text:
+            rc.write_text(text.rstrip("\n") + "\n\n" + SOURCE_LINE + "\n", encoding="utf-8")
+    return f"리눅스 사용자 환경변수 GEMINI_API_KEY ({LINUX_ENV.relative_to(HOME)} · .bashrc · .profile)"
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     print("AI Studio 에서 '결제 계정을 연결하지 않은 프로젝트'로 만든 키여야 합니다.")
@@ -92,6 +114,8 @@ def main():
     results = [set_claude_json(key), set_env_files(key)]
     if os.name == "nt":
         results.append(set_windows_env(key))
+    else:
+        results.append(set_linux_env(key))
     print("\n바꾼 곳:")
     for r in results:
         print(" -", r)
