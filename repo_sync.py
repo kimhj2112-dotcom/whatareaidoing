@@ -39,6 +39,7 @@ DRY = "--dry-run" in sys.argv
 def git(repo, *args, timeout=120):
     r = subprocess.run(
         ["git", "-C", str(repo), *args],
+        stdin=subprocess.DEVNULL,  # 작업 스케줄러(pythonw)에는 입력 창구가 없다 → 비워 주지 않으면 git이 안 켜진다
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         timeout=timeout, creationflags=NO_WINDOW,
         env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
@@ -169,4 +170,12 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception:  # 창 없이 돌 때도 원인이 남게
+        import traceback
+        LOG_DIR.mkdir(exist_ok=True)
+        with LOG.open("a", encoding="utf-8") as f:
+            f.write(f"===== {time.strftime('%Y-%m-%d %H:%M:%S')} 오류\n{traceback.format_exc()}")
+        PROBLEMS.write_text("repo_sync.py 오류 — logs/repo-sync.log 맨 아래 참고\n", encoding="utf-8")
+        sys.exit(2)
