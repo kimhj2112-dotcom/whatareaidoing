@@ -1,9 +1,10 @@
 [Unit]
-Description=Run repo-sync every 10 minutes and shortly after boot
+Description=Run repo-sync every 10 minutes (also right after login/boot)
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=10min
+# 시계 기준(매 10분)이라 재부팅 뒤에도 끊기지 않는다. 꺼져 있던 동안 놓친 것은 켜지면 한 번 돈다.
+OnCalendar=*:0/10
+OnStartupSec=2min
 Persistent=true
 
 [Install]

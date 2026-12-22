@@ -1,9 +1,10 @@
 [Unit]
-Description=Run vault-sync every 5 minutes and shortly after boot
+Description=Run vault-sync every 5 minutes (also right after login/boot)
 
 [Timer]
-OnBootSec=1min
-OnUnitActiveSec=5min
+# 시계 기준(매 5분)이라 재부팅 뒤에도 끊기지 않는다. 꺼져 있던 동안 놓친 것은 켜지면 한 번 돈다.
+OnCalendar=*:0/5
+OnStartupSec=1min
 Persistent=true
 
 [Install]
