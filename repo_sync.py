@@ -58,10 +58,32 @@ def repos():
             continue
         if real in seen:
             continue
-        code, url = git(d, "remote", "get-url", "origin")
-        if code == 0 and f"/{OWNER}/" in url:
+        if f"/{OWNER}/" in origin_url(d):
             seen.add(real)
             yield d
+
+
+def origin_url(repo):
+    """.git/config에서 origin 주소를 바로 읽는다. 윈도우는 git을 켜는 데만 몇십 초 걸릴 때가 있어서
+    저장소 목록을 만들 때는 git을 부르지 않는다."""
+    cfg = repo / ".git" / "config"
+    try:
+        if cfg.is_file():
+            section = ""
+            for line in cfg.read_text(encoding="utf-8", errors="replace").splitlines():
+                s = line.strip()
+                if s.startswith("["):
+                    section = s
+                elif section == '[remote "origin"]' and s.replace(" ", "").startswith("url="):
+                    return s.split("=", 1)[1].strip()
+            return ""
+    except OSError:
+        return ""
+    try:  # .git이 파일인 경우(worktree 등)만 git에 묻는다
+        code, url = git(repo, "remote", "get-url", "origin", timeout=60)
+        return url if code == 0 else ""
+    except subprocess.TimeoutExpired:
+        return ""
 
 
 def busy(repo):
