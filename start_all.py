@@ -47,6 +47,7 @@ SITES = [
     ("writebase", 5077, "writebase", "python app.py", {}),
     ("allaboutdeploy", 8780, "allaboutdeploy", "python app.py", {}),
     ("templitselec", 8030, "templitselec", "python tools/server.py --no-open", {}),
+    ("업무분석", 8790, "업무분석", "python server.py", {}),  # 교통사건 검토 — 127.0.0.1만, 폰은 https 8790
 ]
 
 
