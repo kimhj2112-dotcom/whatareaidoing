@@ -696,3 +696,48 @@ body {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   📷 할 일 사진 → 프로젝트별 전달 (photo.js)
+   ========================================================================== */
+.photo-panel {
+  margin-bottom: 32px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 18px 20px;
+  gap: 12px;
+}
+.photo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.photo-head p { margin: 0; color: var(--text-secondary); font-size: 14px; flex: 1 1 260px; }
+.photo-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 14px; border-radius: var(--radius-md);
+  border: 1px solid var(--border-hover); background: var(--bg-subtle);
+  color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.photo-btn:hover:not(:disabled) { border-color: var(--progress-fill); }
+.photo-btn.is-primary { background: var(--progress-fill); border-color: var(--progress-fill); color: #fff; }
+.photo-btn:disabled { opacity: 0.55; cursor: default; }
+.photo-status { font-size: 14px; color: var(--text-secondary); }
+.photo-status.is-error { color: var(--status-warn-text); }
+.photo-preview { max-height: 160px; max-width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border-light); }
+.photo-groups { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.photo-group {
+  border: 1px solid var(--border-light); border-radius: var(--radius-md);
+  padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--bg-page);
+}
+.photo-group.is-off { opacity: 0.5; }
+.photo-group.is-missing { border-color: var(--status-warn-border); background: var(--status-warn-bg); }
+.photo-group-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.photo-group-top select { font: inherit; font-size: 14px; padding: 5px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-hover); flex: 1 1 140px; }
+.photo-written { font-size: 12px; color: var(--text-muted); }
+.photo-group textarea {
+  font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; min-height: 70px;
+  padding: 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-hover); background: #fff;
+}
+.photo-result { font-size: 13px; }
+.photo-result.ok { color: var(--status-ok-text); }
+.photo-result.fail { color: var(--status-warn-text); }
+.photo-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }

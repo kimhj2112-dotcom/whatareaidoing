@@ -9,6 +9,8 @@
 - 내 PC 안(127.0.0.1)에서만 열린다. 폰에서는 Tailscale(`tailscale serve`)을 거쳐 본다.
 - 프로젝트 카드를 누르면 이 서버가 Paseo에 Claude 에이전트(볼트 폴더)를 연다.
   대화는 Paseo 앱(PC · 폰)에서 이어 간다. 같은 프로젝트를 다시 누르면 새로 만들지 않는다.
+- 📷 할 일 사진을 올리면 Claude(`claude -p`)가 사진을 읽어 프로젝트별 할 일로 나누고,
+  확인 후 「보내기」를 누르면 그 프로젝트의 Paseo 대화로 각각 전달한다 (photo_tasks.py).
 """
 
 import http.server
@@ -30,6 +32,7 @@ except AttributeError:
     pass
 
 import build_data
+import photo_tasks
 
 PORT = 8766  # 11-22: 옛날 serve.py(8765)와 부딪히지 않게 바꿈
 HERE = Path(__file__).resolve().parent
@@ -81,26 +84,60 @@ def claude_prompt(name):
     )
 
 
+def project_names():
+    """볼트 1. Project/ 안의 실제 프로젝트 폴더 이름들"""
+    root = Path(build_data.VAULT) / build_data.PROJECT_DIR
+    return sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
+
+
+def find_agent(title):
+    """대시보드가 연 Paseo 에이전트 중 제목이 같은 것 (없으면 None)"""
+    for agent in paseo(["ls", "-g", "--label", AGENT_LABEL]):
+        if agent.get("name") == title:
+            return agent
+    return None
+
+
+def start_agent(name, prompt):
+    paseo([
+        "run", "--no-wait", "--provider", "claude", "--mode", "default",
+        "--title", agent_title(name), "--label", AGENT_LABEL, "--cwd", str(Path(build_data.VAULT)),
+        prompt,
+    ], timeout=120)
+
+
 def open_paseo(name):
     """프로젝트 이름을 받아 Paseo에 Claude 에이전트를 연다. (성공 여부, 메시지)
     같은 프로젝트로 이미 연 에이전트가 있으면 새로 만들지 않고 그 대화를 쓴다."""
-    vault = Path(build_data.VAULT)
-    project_root = vault / build_data.PROJECT_DIR
-    names = {p.name for p in project_root.iterdir() if p.is_dir()} if project_root.is_dir() else set()
-    if name not in names:  # 실제 프로젝트 폴더 이름만 받는다
+    if name not in project_names():  # 실제 프로젝트 폴더 이름만 받는다
         return False, "그런 프로젝트 폴더가 없어요."
 
     title = agent_title(name)
-    for agent in paseo(["ls", "-g", "--label", AGENT_LABEL]):
-        if agent.get("name") == title:
-            return True, f"Paseo에 이미 열린 대화가 있어요 — 「{title}」"
-
-    paseo([
-        "run", "--no-wait", "--provider", "claude", "--mode", "default",
-        "--title", title, "--label", AGENT_LABEL, "--cwd", str(vault),
-        claude_prompt(name),
-    ], timeout=120)
+    if find_agent(title):
+        return True, f"Paseo에 이미 열린 대화가 있어요 — 「{title}」"
+    start_agent(name, claude_prompt(name))
     return True, f"Paseo에 Claude 대화를 열었어요 — 「{title}」"
+
+
+def send_tasks(name, tasks):
+    """할 일 목록을 그 프로젝트의 Paseo 대화로 보낸다. 대화가 있으면 거기에 이어서
+    (돌고 있으면 끝난 뒤 차례로), 없으면 새로 연다. (성공 여부, 메시지)"""
+    if name not in project_names():
+        return False, f"「{name}」 — 그런 프로젝트 폴더가 없어요."
+    tasks = [t.strip() for t in tasks if t and t.strip()]
+    if not tasks:
+        return False, f"「{name}」 — 보낼 할 일이 없어요."
+    folder = Path(build_data.PROJECT_DIR) / name
+    agent = find_agent(agent_title(name))
+    if agent:
+        try:
+            paseo(["send", "--no-wait", "--behavior", "queue", agent["id"],
+                   photo_tasks.task_prompt(name, folder, tasks, first=False)], timeout=120)
+            return True, f"「{name}」 열려 있던 대화에 {len(tasks)}개 보냈어요."
+        except RuntimeError:
+            pass  # 닫혀서 이어 붙일 수 없는 대화 → 새로 연다
+    start_agent(name, photo_tasks.task_prompt(name, folder, tasks, first=True))
+    return True, f"「{name}」 새 대화를 열고 {len(tasks)}개 보냈어요."
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -130,15 +167,60 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         url = urlparse(self.path)
         # 다른 웹사이트가 몰래 부르지 못하게: 이 대시보드만 붙이는 헤더가 있어야 한다
-        if url.path != "/open" or self.headers.get("X-Dashboard") != "1":
+        if self.headers.get("X-Dashboard") != "1":
             self.send_json(403, {"ok": False, "message": "허용되지 않은 요청이에요."})
             return
-        name = parse_qs(url.query).get("project", [""])[0]
+        if url.path == "/open":
+            name = parse_qs(url.query).get("project", [""])[0]
+            try:
+                ok, msg = open_paseo(name)
+            except Exception as e:  # 실행 실패
+                ok, msg = False, f"Paseo에 대화를 열지 못했어요: {e}"
+            self.send_json(200 if ok else 400, {"ok": ok, "message": msg})
+        elif url.path == "/photo-tasks":
+            self.handle_photo()
+        elif url.path == "/send-tasks":
+            self.handle_send()
+        else:
+            self.send_json(404, {"ok": False, "message": "없는 주소예요."})
+
+    def read_body(self, limit):
+        size = int(self.headers.get("Content-Length") or 0)
+        if size <= 0 or size > limit:
+            return None
+        return self.rfile.read(size)
+
+    def handle_photo(self):
+        """사진(본문 그대로) → 프로젝트별 할 일 목록"""
+        body = self.read_body(photo_tasks.MAX_IMAGE_BYTES)
+        if body is None:
+            self.send_json(400, {"ok": False, "message": "사진이 없거나 너무 커요 (20MB까지)."})
+            return
         try:
-            ok, msg = open_paseo(name)
-        except Exception as e:  # 실행 실패
-            ok, msg = False, f"Paseo에 대화를 열지 못했어요: {e}"
-        self.send_json(200 if ok else 400, {"ok": ok, "message": msg})
+            groups = photo_tasks.read_photo(body, self.headers.get("Content-Type", ""), project_names())
+        except Exception as e:
+            self.send_json(500, {"ok": False, "message": f"사진을 읽지 못했어요: {e}"})
+            return
+        self.send_json(200, {"ok": True, "groups": groups, "projects": project_names()})
+
+    def handle_send(self):
+        """[{project, tasks:[...]}] → 프로젝트마다 Paseo 대화로 보내기"""
+        try:
+            items = json.loads(self.read_body(1_000_000) or b"[]")
+        except ValueError:
+            items = []
+        results = []
+        for item in items if isinstance(items, list) else []:
+            name = str(item.get("project", ""))
+            try:
+                ok, msg = send_tasks(name, [str(t) for t in item.get("tasks", [])])
+            except Exception as e:
+                ok, msg = False, f"「{name}」 보내지 못했어요: {e}"
+            results.append({"project": name, "ok": ok, "message": msg})
+        if not results:
+            self.send_json(400, {"ok": False, "message": "보낼 프로젝트가 없어요.", "results": []})
+            return
+        self.send_json(200, {"ok": all(r["ok"] for r in results), "results": results})
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")

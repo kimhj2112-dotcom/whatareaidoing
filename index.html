@@ -8,10 +8,13 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- 📷 할 일 사진 → 프로젝트별 Paseo 대화 (photo.js). 1분마다 다시 그리는 #app 밖에 둔다 -->
+  <section id="photo-tasks" class="container photo-panel" aria-labelledby="photo-title"></section>
   <!-- 내용은 app.js가 data.json(볼트 노트에서 만든 것)을 읽어 그린다 -->
   <div id="app" class="container">
     <div class="status-box">불러오는 중…</div>
   </div>
   <script src="app.js"></script>
+  <script src="photo.js"></script>
 </body>
 </html>
