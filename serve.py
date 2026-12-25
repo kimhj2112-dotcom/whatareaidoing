@@ -9,14 +9,15 @@
 - 내 PC 안(127.0.0.1)에서만 열린다. 폰에서는 Tailscale(`tailscale serve`)을 거쳐 본다.
 - 프로젝트 카드를 누르면 이 서버가 Paseo에 Claude 에이전트(볼트 폴더)를 연다.
   대화는 Paseo 앱(PC · 폰)에서 이어 간다. 같은 프로젝트를 다시 누르면 새로 만들지 않는다.
-- 📷 할 일 사진을 올리면 Claude(`claude -p`)가 사진을 읽어 프로젝트별 할 일로 나누고,
-  확인 후 「보내기」를 누르면 그 프로젝트의 Paseo 대화로 각각 전달한다 (photo_tasks.py).
+- 📷 할 일 사진 · 문서를 올리면 Claude(`claude -p`)가 읽어 프로젝트별 할 일로 나누고,
+  곧바로 그 프로젝트의 Paseo 대화로 각각 전달한다 (photo_tasks.py). 대화는 auto 모드로
+  스스로 진행하고, 결제 관련 일만 멈춰서 사용자 승인을 받는다.
 """
 
 import http.server
 import shutil
 import subprocess
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, unquote
 import json
 import os
 import socketserver
@@ -39,6 +40,7 @@ HERE = Path(__file__).resolve().parent
 
 
 AGENT_LABEL = "source=dashboard"  # 대시보드가 만든 Paseo 에이전트 표시
+TASK_MODE = "auto"  # 사진 · 문서로 보낸 할 일: Claude auto 모드로 스스로 진행 (결제만 승인 — photo_tasks.APPROVAL_RULE)
 
 
 def find_paseo():
@@ -98,9 +100,9 @@ def find_agent(title):
     return None
 
 
-def start_agent(name, prompt):
+def start_agent(name, prompt, mode="default"):
     paseo([
-        "run", "--no-wait", "--provider", "claude", "--mode", "default",
+        "run", "--no-wait", "--provider", "claude", "--mode", mode,
         "--title", agent_title(name), "--label", AGENT_LABEL, "--cwd", str(Path(build_data.VAULT)),
         prompt,
     ], timeout=120)
@@ -131,12 +133,16 @@ def send_tasks(name, tasks):
     agent = find_agent(agent_title(name))
     if agent:
         try:
+            try:  # 카드로 연 대화(default 모드)도 자동 진행으로 바꾼다
+                paseo(["agent", "mode", agent["id"], TASK_MODE], timeout=60)
+            except (RuntimeError, ValueError):
+                pass  # 닫힌 대화 등 — 보내기에서 다시 판단
             paseo(["send", "--no-wait", "--behavior", "queue", agent["id"],
                    photo_tasks.task_prompt(name, folder, tasks, first=False)], timeout=120)
             return True, f"「{name}」 열려 있던 대화에 {len(tasks)}개 보냈어요."
         except RuntimeError:
             pass  # 닫혀서 이어 붙일 수 없는 대화 → 새로 연다
-    start_agent(name, photo_tasks.task_prompt(name, folder, tasks, first=True))
+    start_agent(name, photo_tasks.task_prompt(name, folder, tasks, first=True), mode=TASK_MODE)
     return True, f"「{name}」 새 대화를 열고 {len(tasks)}개 보냈어요."
 
 
@@ -191,15 +197,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return self.rfile.read(size)
 
     def handle_photo(self):
-        """사진(본문 그대로) → 프로젝트별 할 일 목록"""
+        """사진 · 문서(본문 그대로) → 프로젝트별 할 일 목록"""
         body = self.read_body(photo_tasks.MAX_IMAGE_BYTES)
         if body is None:
-            self.send_json(400, {"ok": False, "message": "사진이 없거나 너무 커요 (20MB까지)."})
+            self.send_json(400, {"ok": False, "message": "파일이 없거나 너무 커요 (20MB까지)."})
             return
         try:
-            groups = photo_tasks.read_photo(body, self.headers.get("Content-Type", ""), project_names())
+            groups = photo_tasks.read_photo(body, self.headers.get("Content-Type", ""), project_names(),
+                                            unquote(self.headers.get("X-Filename", "")))
         except Exception as e:
-            self.send_json(500, {"ok": False, "message": f"사진을 읽지 못했어요: {e}"})
+            self.send_json(500, {"ok": False, "message": f"파일을 읽지 못했어요: {e}"})
             return
         self.send_json(200, {"ok": True, "groups": groups, "projects": project_names()})
 

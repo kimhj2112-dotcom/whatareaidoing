@@ -698,7 +698,7 @@ body {
 }
 
 /* ==========================================================================
-   📷 할 일 사진 → 프로젝트별 전달 (photo.js)
+   📷 할 일 사진 · 문서 → 프로젝트별 전달 (photo.js)
    ========================================================================== */
 .photo-panel {
   margin-bottom: 32px;
@@ -741,3 +741,9 @@ body {
 .photo-result.ok { color: var(--status-ok-text); }
 .photo-result.fail { color: var(--status-warn-text); }
 .photo-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.photo-panel { transition: border-color .15s, background .15s; }
+.photo-panel.is-drop { border: 2px dashed var(--progress-fill); background: var(--bg-subtle); }
+#photo-body { display: flex; flex-direction: column; gap: 14px; }
+.photo-file { display: flex; flex-direction: column; gap: 8px; }
+.photo-file-name { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.photo-actions[hidden] { display: none; }
