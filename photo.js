@@ -10,12 +10,12 @@
   const panel = document.getElementById('photo-tasks');
   if (!panel) return;
   const esc = s => (typeof escapeHTML === 'function' ? escapeHTML(s) : String(s));
-  const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.txt,.md,.markdown,.csv,.docx';
+  const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.txt,.md,.markdown,.csv,.docx,.odt';
 
   panel.innerHTML = `
     <div class="photo-head">
       <h2 id="photo-title" class="section-title">📷 할 일 사진 · 문서로 보내기</h2>
-      <p>프로젝트별 할 일을 적은 사진 · 문서(PDF · TXT · MD · DOCX)를 여기에 끌어다 놓거나 고르면,
+      <p>프로젝트별 할 일을 적은 사진 · 문서(PDF · TXT · MD · DOCX · ODT)를 여기에 끌어다 놓거나 고르면,
         프로젝트마다 나눠 그 프로젝트의 Paseo · Claude 대화로 바로 보내고 자동으로 진행해요.
         <b>결제 관련 일만</b> Paseo에서 승인을 물어봐요.</p>
       <label class="photo-btn">파일 고르기

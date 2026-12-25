@@ -2,7 +2,7 @@
 
 serve.py가 부른다. 파일을 임시 폴더에 두고 Claude Code(`claude -p`)에게 읽혀
 프로젝트별로 나눈 할 일을 JSON으로 받는다. 파일은 끝나면 지운다.
-- 사진(PNG · JPG · WEBP · GIF), PDF, 글(TXT · MD · CSV), 워드(DOCX — 글만 뽑아 읽힘).
+- 사진(PNG · JPG · WEBP · GIF), PDF, 글(TXT · MD · CSV), 워드(DOCX) · 오픈오피스(ODT) — 둘은 글만 뽑아 읽힘.
 - 받은 할 일은 각 프로젝트 Paseo 대화에서 자동으로 진행된다 (Claude auto 모드).
   결제 · 구매 · 유료 플랜처럼 돈이 나가는 일만 멈추고 사용자 승인을 받는다 (task_prompt).
 - 구독 안의 Claude를 쓰므로 API 요금이 따로 나가지 않는다 (제미나이는 쓰지 않는다).
@@ -25,9 +25,10 @@ TIMEOUT = 240  # 초
 EXT = {"image/png": ".png", "image/jpeg": ".jpg", "image/jpg": ".jpg",
        "image/webp": ".webp", "image/gif": ".gif", "application/pdf": ".pdf",
        "text/plain": ".txt", "text/markdown": ".md", "text/csv": ".csv",
-       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx"}
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+       "application/vnd.oasis.opendocument.text": ".odt"}
 ALLOWED = set(EXT.values()) | {".jpeg", ".markdown"}
-KIND = "사진 · PDF · TXT · MD · CSV · DOCX"
+KIND = "사진 · PDF · TXT · MD · CSV · DOCX · ODT"
 
 
 def pick_ext(content_type, filename):
@@ -46,6 +47,30 @@ def docx_text(data):
         root = ElementTree.fromstring(z.read("word/document.xml"))
     lines = ["".join(t.text or "" for t in para.iter(ns + "t")) for para in root.iter(ns + "p")]
     return "\n".join(lines).strip()
+
+
+def odt_text(data):
+    """ODT 바이트 → 문단 글 (빈칸 · 탭 · 줄바꿈 표시도 살린다)"""
+    import io
+    t = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+
+    def walk(el):
+        out = [el.text or ""]
+        for c in el:
+            if c.tag == t + "s":
+                out.append(" " * int(c.get(t + "c", "1")))
+            elif c.tag == t + "tab":
+                out.append("\t")
+            elif c.tag == t + "line-break":
+                out.append("\n")
+            else:
+                out.append(walk(c))
+            out.append(c.tail or "")
+        return "".join(out)
+
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        root = ElementTree.fromstring(z.read("content.xml"))
+    return "\n".join(walk(el) for el in root.iter() if el.tag in (t + "p", t + "h")).strip()
 
 SCHEMA = {
     "type": "object",
@@ -96,11 +121,12 @@ def read_photo(data, content_type, projects, filename=""):
     ext = pick_ext(content_type, filename)
     if not ext:
         raise RuntimeError(f"{KIND} 파일만 읽어요.")
-    if ext == ".docx":  # Claude Read가 못 여는 형식 → 글만 뽑아 .txt로
+    if ext in (".docx", ".odt"):  # Claude Read가 못 여는 형식 → 글만 뽑아 .txt로
         try:
-            data, ext = docx_text(data).encode("utf-8"), ".txt"
+            data = (docx_text if ext == ".docx" else odt_text)(data).encode("utf-8")
+            ext = ".txt"
         except (zipfile.BadZipFile, KeyError, ElementTree.ParseError):
-            raise RuntimeError("워드(DOCX) 파일을 열지 못했어요.")
+            raise RuntimeError(f"{ext[1:].upper()} 파일을 열지 못했어요.")
     # 이 서버가 Claude/Paseo 안에서 켜졌어도 따로 도는 새 Claude로 부른다
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_", "PASEO_"))}
