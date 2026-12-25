@@ -34,6 +34,7 @@ except AttributeError:
 
 import build_data
 import photo_tasks
+import gemini_gate
 
 PORT = 8766  # 11-22: 옛날 serve.py(8765)와 부딪히지 않게 바꿈
 HERE = Path(__file__).resolve().parent
@@ -151,6 +152,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(HERE), **kwargs)
 
     def do_GET(self):
+        if self.path.split("?")[0] == "/api/gemini":  # 제미나이 결제 승인 화면(gemini.html)이 읽는다
+            self.send_json(200, gemini_gate.state())
+            return
         if self.path.split("?")[0] == "/data.json":
             try:
                 build_data.build()
@@ -187,6 +191,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.handle_photo()
         elif url.path == "/send-tasks":
             self.handle_send()
+        elif url.path == "/api/gemini":  # 제미나이 결제 승인 · 거절 · 승인 취소 — 사람이 화면에서 누른 것만
+            q = parse_qs(url.query)
+            rid, how = q.get("id", [""])[0], q.get("how", [""])[0]
+            if how == "revoke":
+                ok = gemini_gate.revoke(rid)
+            elif how in ("once", "today", "deny"):
+                ok = gemini_gate.decide(rid, how)
+            else:
+                ok = False
+            self.send_json(200 if ok else 400, {"ok": ok, **gemini_gate.state()})
         else:
             self.send_json(404, {"ok": False, "message": "없는 주소예요."})
 

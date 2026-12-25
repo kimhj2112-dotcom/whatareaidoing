@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -24,6 +25,42 @@ NAME = "GEMINI_API_KEY"
 KEY_RE = re.compile(r"(AIza|AQ\.)[\w.-]{30,200}", re.A)
 HOME = Path.home()
 REPOS = Path(__file__).resolve().parent.parent
+
+
+def read_clipboard():
+    """윈도우 클립보드의 글자 (못 읽으면 빈 글자)."""
+    if os.name != "nt":
+        return ""
+    try:
+        return subprocess.run(["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"],
+                              capture_output=True, encoding="utf-8", errors="ignore", timeout=30).stdout or ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def clean(text):
+    """같이 딸려 온 줄바꿈 · 공백 · 보이지 않는 글자 · 따옴표 · 'GEMINI_API_KEY=' 를 뗀다."""
+    text = re.sub(r"\x1b\[20[01]~", "", text)
+    text = "".join(c for c in text if c.isprintable() and not c.isspace())
+    return text.removeprefix(NAME + "=").strip("\"'`")
+
+
+def ask_key():
+    """키를 받는다. 검은 창에서 Ctrl+V 는 붙여넣기 대신 \\x16 한 글자로 들어오므로, 그때는 클립보드를 직접 읽는다."""
+    how = "키를 복사해 둔 채 그냥 Enter (또는 붙여 넣고 Enter, 화면에 보이지 않아요): " if os.name == "nt" \
+        else "키를 붙여 넣고 Enter (화면에 보이지 않아요): "
+    for _ in range(3):
+        raw = getpass.getpass(how)
+        key = clean(raw)
+        if not key or "\x16" in raw:
+            key = clean(read_clipboard()) or key
+        if KEY_RE.fullmatch(key):
+            return key
+        # 키 내용은 보여 주지 않고 무엇이 다른지만 알린다
+        start = "맞음" if key.startswith(("AIza", "AQ.")) else "다름 (AIza 또는 AQ. 로 시작해야 해요)"
+        print(f"API 키 모양이 아니에요. 들어온 글자 수: {len(key)} · 앞 글자: {start}")
+        print("AI Studio 에서 키 옆의 복사 버튼을 누르고 다시 해 주세요.\n")
+    return None
 
 
 def check(key):
@@ -74,11 +111,22 @@ def set_env_files(key):
 def set_windows_env(key):
     import ctypes
     import winreg
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_SET_VALUE) as k:
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_ALL_ACCESS) as k:
+        def get(n):
+            try:
+                return str(winreg.QueryValueEx(k, n)[0]).strip()
+            except OSError:
+                return ""
+        old = get(NAME)
+        kept = ""
+        # 지금 키(결제 연결됨)는 버리지 않고 결제 키로 옮겨 둔다 → 돈이 드는 작업은 대시보드에서 승인한 뒤에만 쓴다 (gemini_gate.py)
+        if old and old != key and not get("GEMINI_PAID_KEY") and not get("GEMINI_MUSIC_KEY"):
+            winreg.SetValueEx(k, "GEMINI_PAID_KEY", 0, winreg.REG_SZ, old)
+            kept = " · 예전 키는 결제 키 GEMINI_PAID_KEY 로 옮김(승인 뒤에만 쓰임)"
         winreg.SetValueEx(k, NAME, 0, winreg.REG_SZ, key)
     # 새로 여는 창이 바로 새 값을 보도록 알림
     ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x1A, 0, "Environment", 2, 5000, None)
-    return "윈도우 사용자 환경변수 GEMINI_API_KEY"
+    return "윈도우 사용자 환경변수 GEMINI_API_KEY" + kept
 
 
 LINUX_ENV = HOME / ".config" / "environment.d" / "60-gemini.conf"  # systemd 사용자 서비스(Paseo 등)도 읽는다
@@ -105,9 +153,9 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     print("AI Studio 에서 '결제 계정을 연결하지 않은 프로젝트'로 만든 키여야 합니다.")
     print("(AI Studio → API 키 화면에서 그 키의 요금제가 '무료 등급(Free tier)'인지 확인)\n")
-    key = getpass.getpass("키를 붙여 넣고 Enter (화면에 보이지 않아요): ").strip()
-    if not KEY_RE.fullmatch(key):
-        return print("API 키 모양이 아니에요. AI Studio 에서 키를 다시 복사해 주세요.")
+    key = ask_key()
+    if not key:
+        return print("키를 바꾸지 않고 끝냈어요.")
     problem = check(key)
     if problem:
         return print(problem)
@@ -116,11 +164,14 @@ def main():
         results.append(set_windows_env(key))
     else:
         results.append(set_linux_env(key))
+    # gemini_gate.py: 무료 키가 들어갔다는 표시 → 글 · 분석 호출은 승인 없이 이 키로
+    mark = HOME / ".config" / "gemini-gate" / "free-key"
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    mark.write_text("set-free-gemini-key로 무료 키를 넣음\n", encoding="utf-8")
+    results.append("결제 관문: 글 · 분석은 이제 승인 없이 무료 키로 (이미지 · 노래 · 영상은 계속 승인 필요)")
     print("\n바꾼 곳:")
     for r in results:
         print(" -", r)
-    if not os.environ.get("GEMINI_MUSIC_KEY") and os.name == "nt":
-        print("\n참고: 음악용 GEMINI_MUSIC_KEY 가 없어서, 배경음악도 이 무료 키로 시도하다 실패할 수 있어요.")
     print("\n열려 있는 Claude Code · 터미널 · 서버를 껐다 켜야 새 키를 씁니다.")
 
 

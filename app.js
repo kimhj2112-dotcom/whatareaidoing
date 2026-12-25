@@ -295,9 +295,26 @@ async function load() {
       return;
     }
     renderDashboard(data);
+    showGeminiBanner();
   } catch (e) {
     showMessage('데이터를 읽지 못했어요.<br>VS Code 터미널에서 <code>python serve.py</code>를 실행하면 이 페이지가 저절로 열려요.');
   }
+}
+
+// 제미나이 결제 승인을 기다리는 것이 있으면 맨 위에 알림 (누르면 gemini.html)
+async function showGeminiBanner() {
+  try {
+    const res = await fetch('api/gemini?t=' + Date.now(), { cache: 'no-store' });
+    const g = await res.json();
+    const n = Object.keys(g.pending || {}).length;
+    document.querySelector('.gemini-banner')?.remove();
+    if (!n) return;
+    const a = document.createElement('a');
+    a.className = 'gemini-banner phone-link';
+    a.href = 'gemini.html';
+    a.textContent = `💳 제미나이 결제 승인 기다리는 것 ${n}건 — 눌러서 보기`;
+    document.getElementById('app').prepend(a);
+  } catch (e) { /* 옛 serve.py면 조용히 넘어간다 */ }
 }
 
 // 카드 클릭 / Enter · Space → Paseo의 Claude 대화

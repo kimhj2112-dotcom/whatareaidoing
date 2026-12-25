@@ -85,10 +85,12 @@ def _this_pc():
     """(Tailscale 이름, IP). 알 수 없으면 (None, None)."""
     import subprocess
     try:
-        r = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=5)
-        me = json.loads(r.stdout)["Self"]
+        # 출력은 UTF-8(기기 이름에 한글이 있을 수 있음). 윈도우 기본(cp949)으로 읽으면 깨져서 대시보드가 안 켜졌다
+        r = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=5)
+        me = json.loads(r.stdout or "")["Self"]
         return me["DNSName"].rstrip("."), me["TailscaleIPs"][0]
-    except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError):
+    except (OSError, ValueError, KeyError, IndexError, TypeError, subprocess.SubprocessError):
         return None, None
 
 

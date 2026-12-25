@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>제미나이 결제 승인</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    body { font-family: Pretendard, system-ui, sans-serif; background:#f6f7f9; color:#1d2129; margin:0; }
+    main { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+    h1 { font-size: 22px; margin: 8px 0 4px; }
+    h2 { font-size: 16px; margin: 28px 0 10px; color:#4e5968; }
+    .sub { color:#6b7684; font-size:14px; margin:0 0 8px; line-height:1.6; }
+    .card { background:#fff; border-radius:14px; padding:16px; margin:0 0 12px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+    .what { font-weight:700; font-size:16px; }
+    .meta { color:#6b7684; font-size:13px; margin-top:4px; line-height:1.6; word-break:break-all; }
+    .cost { color:#c2410c; font-weight:700; }
+    .row { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+    button { border:0; border-radius:10px; padding:11px 14px; font:inherit; font-weight:600; cursor:pointer; }
+    .once { background:#2563eb; color:#fff; } .today { background:#e8f0fe; color:#1e40af; }
+    .deny { background:#f1f3f5; color:#495057; } .revoke { background:#f1f3f5; color:#495057; padding:7px 10px; font-size:13px; }
+    .empty { color:#8b95a1; font-size:14px; }
+    .ok { background:#e6f4ea; color:#1e6b34; border-radius:10px; padding:10px 14px; font-size:14px; }
+    .warn { background:#fff4e5; color:#8a4b00; border-radius:10px; padding:10px 14px; font-size:14px; line-height:1.6; }
+    a { color:#2563eb; }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="./">← 대시보드</a></p>
+  <h1>💳 제미나이 결제 승인</h1>
+  <p class="sub">돈이 드는 제미나이 작업(이미지 · 노래 · 영상, 결제 키로 하는 글 작업)은 여기서 승인해야 진행돼요.
+    승인한 뒤 그 프로젝트에서 같은 작업을 다시 누르면(또는 Claude에게 다시 하라고 하면) 됩니다. 이 PC에서 도는 작업만 보여요.</p>
+  <div id="key"></div>
+  <h2>승인 기다리는 것</h2>
+  <div id="pending"></div>
+  <h2>승인해 둔 것</h2>
+  <div id="approvals"></div>
+  <h2>최근 결제 키를 쓴 기록</h2>
+  <div id="spent"></div>
+</main>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function render(g) {
+  document.getElementById('key').innerHTML = g.free_key
+    ? '<div class="ok">무료 키가 들어가 있어요 — 글 · 분석은 승인 없이 무료로 돼요.</div>'
+    : '<div class="warn">아직 무료 키를 넣지 않았어요. 지금 키에는 결제가 연결돼 있어서 <b>글 작업도 승인을 받아요.</b><br>결제를 연결하지 않은 AI Studio 프로젝트의 키를 만들어 <code>whatareaidoing</code>의 set-free-gemini-key로 넣으면 글 · 분석은 무료가 됩니다.</div>';
+
+  const pend = Object.entries(g.pending || {});
+  document.getElementById('pending').innerHTML = pend.length ? pend.map(([id, p]) => `
+    <div class="card">
+      <div class="what">${esc(p.project)} · ${esc(p.what)}</div>
+      <div class="meta">예상 요금 <span class="cost">${esc(p.cost)}</span> · 요청 ${esc(p.asked)}${p.detail && p.detail !== 'text' ? '<br>' + esc(p.detail) : ''}${p.note ? '<br>' + esc(p.note) : ''}</div>
+      <div class="row">
+        <button class="once" onclick="act('${id}','once')">이번 한 번 승인</button>
+        <button class="today" onclick="act('${id}','today')">오늘 이 작업은 계속 승인</button>
+        <button class="deny" onclick="act('${id}','deny')">거절</button>
+      </div>
+    </div>`).join('') : '<p class="empty">없어요.</p>';
+
+  const appr = Object.entries(g.approvals || {});
+  document.getElementById('approvals').innerHTML = appr.length ? appr.map(([id, a]) => `
+    <div class="card">
+      <div class="what">${esc(a.project)} · ${esc(a.what)}</div>
+      <div class="meta">${a.detail === '*' ? '오늘 계속' : '한 번'} · 남은 횟수 ${a.left >= 999 ? '제한 없음' : esc(a.left)} · ${new Date(a.until * 1000).toLocaleString('ko-KR')}까지</div>
+      <div class="row"><button class="revoke" onclick="act('${id}','revoke')">승인 취소</button></div>
+    </div>`).join('') : '<p class="empty">없어요.</p>';
+
+  const sp = g.spent || [];
+  document.getElementById('spent').innerHTML = sp.length ? sp.map(s => `
+    <div class="card"><div class="meta">${esc(s.t)} · <b>${esc(s.project)}</b> · ${esc(s.what)} · <span class="cost">${esc(s.cost)}</span></div></div>`).join('')
+    : '<p class="empty">없어요.</p>';
+}
+
+async function load() {
+  try { render(await (await fetch('api/gemini?t=' + Date.now(), { cache: 'no-store' })).json()); }
+  catch (e) { document.getElementById('pending').innerHTML = '<p class="empty">대시보드 서버(serve.py)에 연결하지 못했어요.</p>'; }
+}
+
+async function act(id, how) {
+  const res = await fetch(`api/gemini?id=${encodeURIComponent(id)}&how=${how}`, { method: 'POST', headers: { 'X-Dashboard': '1' } });
+  render(await res.json());
+}
+
+load();
+setInterval(load, 15000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+</script>
+</body>
+</html>
