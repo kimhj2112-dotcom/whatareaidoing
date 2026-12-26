@@ -153,6 +153,7 @@ allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
 | 구글 드라이브 폴더 | `G:\내 드라이브` | `~/GoogleDrive` (`gdrive-mount.service`, rclone mount) |
 
 - **repo_sync.py가 하는 일** — 다른 PC가 올린 커밋 받기, 이 PC에서 커밋만 하고 안 올린 것 올리기. **커밋은 저절로 만들지 않는다** → 작업이 끝나면 커밋만 해 두면 10분 안에 다른 PC로 간다.
+- **Paseo 목록** — 홈 폴더에 처음 보는 저장소가 생기면(새로 만들었거나 다른 PC에서 받아 옴) Paseo 워크스페이스를 하나 만들어 Paseo 앱 목록에 이름이 보이게 한다. 한 번만 하므로 앱에서 보관(archive)한 것은 다시 생기지 않는다(기록: `logs/paseo-known.json`).
 - **손볼 게 생기면** — 양쪽에서 같은 곳을 고쳤거나 고치던 파일과 겹치면 건드리지 않고 `logs/repo-sync-problems.txt`에 적는다(리눅스는 알림도 뜬다). 그 저장소에서 `git pull --rebase` 후 직접 합친다.
 - **코드를 받은 뒤 서버** — 켜져 있는 서버는 옛 코드로 계속 돈다. 바로 쓰려면 `start-all`을 한 번 누른다(모두 다시 열림) · 한 서버만이면 `python start_all.py <이름>`.
 - 지금 한 번 돌리기: `python repo_sync.py` · 미리 보기: `python repo_sync.py --dry-run` · 기록: `logs/repo-sync.log`

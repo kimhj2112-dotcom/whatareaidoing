@@ -7,6 +7,8 @@
 - 커밋은 절대 저절로 만들지 않는다. 고치던 파일은 그대로 둔다.
 - 새 프로젝트 받기: 볼트 `1. Project/`에 폴더가 있고 GitHub에 같은 이름 저장소가 있는데
   이 PC에 없으면 홈 폴더에 받아 온다 (다른 PC에서 새로 만든 프로젝트가 저절로 온다).
+- Paseo 목록에 올리기: 처음 보는 저장소에 Paseo 워크스페이스가 없으면 하나 만든다
+  (Paseo 앱 목록에 새 프로젝트 이름이 보이게). 한 번만 — 앱에서 보관(archive)한 것은 다시 만들지 않는다.
 
     python repo_sync.py            한 번 돌리기 (결과를 화면에 보여 준다)
     python repo_sync.py --dry-run  바꾸지 않고 무엇을 할지만 보기
@@ -17,6 +19,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -37,6 +40,7 @@ LOG_DIR = HERE / "logs"
 LOG = LOG_DIR / "repo-sync.log"
 PROBLEMS = LOG_DIR / "repo-sync-problems.txt"
 NOT_REPO = LOG_DIR / "repo-sync-not-repo.json"  # GitHub에 없던 볼트 폴더 이름 → 하루 한 번만 다시 묻는다
+PASEO_KNOWN = LOG_DIR / "paseo-known.json"  # Paseo 목록에 한 번 올린(또는 이미 있던) 저장소 경로
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 DRY = "--dry-run" in sys.argv
 
@@ -143,6 +147,61 @@ def clone_new(have):
     return out
 
 
+def paseo_cmd():
+    """paseo CLI 명령 (윈도우는 paseo.cmd가 한글 인자를 망가뜨려 node로 직접 부른다). 없으면 None"""
+    node = shutil.which("node")
+    script = Path(os.environ.get("APPDATA", "")) / "npm" / "node_modules" / "@getpaseo" / "cli" / "bin" / "paseo"
+    if WINDOWS and node and script.exists():
+        return [node, "--disable-warning=DEP0040", str(script)]
+    exe = shutil.which("paseo")
+    return [exe] if exe else None
+
+
+def paseo_register(repo_list):
+    """처음 보는 저장소에 Paseo 워크스페이스가 없으면 만든다 → Paseo 앱 목록에 보인다.
+    [(이름, 한 일, 문제면 True)]. Paseo가 없거나 꺼져 있으면 조용히 넘어간다."""
+    base = paseo_cmd()
+    if not base:
+        return []
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PASEO_")}
+
+    def run(*args):
+        return subprocess.run(base + list(args), stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=60, env=env, creationflags=NO_WINDOW)
+
+    try:
+        known = set(json.loads(PASEO_KNOWN.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        known = set()
+    todo = [r for r in repo_list if str(r.resolve()) not in known]
+    if not todo:
+        return []
+    r = run("workspace", "ls", "--json")
+    if r.returncode:
+        return []  # 데몬이 꺼져 있음 → 다음 번에
+    have = {str(Path(w["cwd"]).resolve()) for w in json.loads(r.stdout or "[]") if w.get("cwd")}
+    out = []
+    for repo in todo:
+        real = str(repo.resolve())
+        if real not in have:
+            if DRY:
+                out.append((repo.name, "Paseo 목록에 올릴 예정", False))
+                continue
+            r = run("workspace", "create", "--isolation", "local", "--path", real,
+                    "--title", "main", "--no-background", "--json")
+            if r.returncode:
+                out.append((repo.name, f"Paseo 목록에 올리기 실패: {(r.stderr or r.stdout).strip()[-200:]}", True))
+                continue
+            out.append((repo.name, "Paseo 목록에 올림", False))
+        known.add(real)
+    if not DRY:
+        try:
+            PASEO_KNOWN.write_text(json.dumps(sorted(known), ensure_ascii=False, indent=0), encoding="utf-8")
+        except OSError:
+            pass
+    return out
+
+
 def busy(repo):
     g = repo / ".git"
     return any((g / x).exists() for x in ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD"))
@@ -228,6 +287,10 @@ def main():
             results += [(HOME / n, what, bad) for n, what, bad in clone_new(have)]
         except Exception as e:  # 새 프로젝트 받기가 망가져도 동기화는 그대로
             results.append((HOME / "새 프로젝트 받기", f"오류: {e}", True))
+        try:
+            results += [(HOME / n, what, bad) for n, what, bad in paseo_register(list(repos()))]
+        except Exception as e:  # Paseo 쪽이 망가져도 동기화는 그대로
+            results.append((HOME / "Paseo 목록", f"오류: {e}", True))
         for repo, what, bad in results:
             if what:
                 line = f"{repo.name}: {what}"
