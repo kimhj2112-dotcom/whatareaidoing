@@ -6,6 +6,6 @@ for _ in $(seq 60); do
   tailscale ip -4 >/dev/null 2>&1 && break
   sleep 2
 done
-python3 start_all.py || true   # 일부가 안 켜져도(예: motionzip 없음) 켜진 서버는 그대로 둔다
+python3 start_all.py --keep || true   # 켜진 서버는 그대로(--keep). 일부가 안 켜져도(예: motionzip 없음) 켜진 서버는 그대로 둔다
 ./tailscale-serve.sh || true
 exit 0

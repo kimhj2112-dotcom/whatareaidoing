@@ -10,7 +10,7 @@
 
 ## 서버 전부 켜기
 
-`start-all.cmd`를 더블클릭하면 프로젝트 서버 21개가 켜진다. 이미 켜진 서버는 건너뛴다. PC를 재시작한 뒤 한 번 누르면 된다. 새 프로젝트는 `start_all.py`의 `SITES`에 한 줄 더한다.
+`start-all.cmd`(리눅스 `./start-all.sh`)를 한 번 누르면 **모든 프로젝트 서버가 다시 열린다** — 켜져 있던 서버는 끄고 새 코드로 다시 켜고, 꺼진 서버는 켠다. 코드를 받은 뒤나 PC를 재시작한 뒤 누르면 된다. 서버가 하던 작업(글 · 영상 만들기 등)은 끊기니 끝난 뒤 누른다. 켜진 서버를 그대로 두려면 `python start_all.py --keep`, 한 서버만 다시 열려면 `python start_all.py <이름>`. 새 프로젝트는 `start_all.py`의 `SITES`에 한 줄 더한다.
 
 폰 https 주소가 안 열리면 `tailscale-serve.cmd`를 더블클릭해 Tailscale 연결을 다시 연다.
 
@@ -85,7 +85,7 @@ allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
 |---|---|
 | `serve.py` | 내 PC 안에서만 여는 작은 서버. data.json을 부를 때마다 볼트를 다시 읽고, 카드를 누르면 Paseo에 Claude 대화를 연다 |
 | `photo_tasks.py` · `photo.js` | 할 일 사진 · 문서 → 프로젝트별 할 일(Claude가 읽음) → 각 프로젝트 Paseo 대화로 바로 보내 자동 진행(결제만 승인) |
-| `start.cmd` · `start-all.cmd` | 더블클릭용. 대시보드만 켜기 · 서버 전부 켜기(`start_all.py`) |
+| `start.cmd` · `start-all.cmd` | 더블클릭용. 대시보드만 켜기 · 서버 전부 다시 열기(`start_all.py`) |
 | `build_data.py` | 볼트 노트 → `data.json`. 맨 위 `VAULT` 줄이 볼트 위치 |
 | `index.html` · `style.css` · `app.js` | 화면 (디자인: 제미나이 `디자인/시안_v1.html`) |
 | `data.json` | 자동으로 생기는 파일. GitHub에 올리지 않는다(`.gitignore`) |
@@ -102,8 +102,8 @@ allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
 2. `bash ~/whatareaidoing/setup-linux.sh` — 프로그램 설치, 모든 저장소 받기, 프로젝트별 설치를 한 번에 한다.
 3. `.env` 파일(allaboutdeploy, skillwrite, writebase)은 GitHub에 없으니 윈도우 PC에서 직접 옮긴다.
 4. 옵시디언 볼트는 `~/ObsidianVault`에 둔다. 다른 곳이면 `export VAULT_PATH=볼트경로`.
-5. 실행: `./start-all.sh` (모두 켜기) · `./stop-all.sh` (모두 끄기) · `./start.sh` (대시보드만) · `./tailscale-serve.sh` (폰 주소)
-6. 켤 때 저절로: 사용자 서비스 `whatareaidoing-autostart`가 PC가 켜지면 `autostart.sh`(서버 모두 켜기 + 폰 주소 열기)를 부른다. 끄기: `systemctl --user disable whatareaidoing-autostart` · 기록: `journalctl --user -u whatareaidoing-autostart`
+5. 실행: `./start-all.sh` (모두 다시 열기) · `./stop-all.sh` (모두 끄기) · `./start.sh` (대시보드만) · `./tailscale-serve.sh` (폰 주소)
+6. 켤 때 저절로: 사용자 서비스 `whatareaidoing-autostart`가 PC가 켜지면 `autostart.sh`(꺼진 서버 켜기 `--keep` + 폰 주소 열기)를 부른다. 끄기: `systemctl --user disable whatareaidoing-autostart` · 기록: `journalctl --user -u whatareaidoing-autostart`
 
 ### 윈도우 · 리눅스 함께 쓸 때
 
@@ -151,5 +151,5 @@ allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
 
 - **repo_sync.py가 하는 일** — 다른 PC가 올린 커밋 받기, 이 PC에서 커밋만 하고 안 올린 것 올리기. **커밋은 저절로 만들지 않는다** → 작업이 끝나면 커밋만 해 두면 10분 안에 다른 PC로 간다.
 - **손볼 게 생기면** — 양쪽에서 같은 곳을 고쳤거나 고치던 파일과 겹치면 건드리지 않고 `logs/repo-sync-problems.txt`에 적는다(리눅스는 알림도 뜬다). 그 저장소에서 `git pull --rebase` 후 직접 합친다.
-- **코드를 받은 뒤 서버** — 켜져 있는 서버는 옛 코드로 계속 돈다. 바로 쓰려면 그 서버를 껐다 켠다(`./stop-all.sh && ./start-all.sh`).
+- **코드를 받은 뒤 서버** — 켜져 있는 서버는 옛 코드로 계속 돈다. 바로 쓰려면 `start-all`을 한 번 누른다(모두 다시 열림) · 한 서버만이면 `python start_all.py <이름>`.
 - 지금 한 번 돌리기: `python repo_sync.py` · 미리 보기: `python repo_sync.py --dry-run` · 기록: `logs/repo-sync.log`
