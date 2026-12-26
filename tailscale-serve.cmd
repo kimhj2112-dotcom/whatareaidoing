@@ -34,6 +34,7 @@ tailscale serve --bg --https=8810 http://127.0.0.1:8811
 
 tailscale serve --bg --https=8820 http://127.0.0.1:8821
 tailscale serve --bg --https=8030 http://127.0.0.1:8030
+tailscale serve --bg --https=8850 http://127.0.0.1:8850
 
 echo.
 
