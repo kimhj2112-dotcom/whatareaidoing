@@ -5,6 +5,8 @@
 - 양쪽에 서로 다른 커밋이 있으면: 고치던 파일이 없을 때만 내 커밋을 위로 다시 얹는다(rebase).
   부딪히면 되돌리고 알려만 준다 → 사람이(또는 클로드가) 합친다.
 - 커밋은 절대 저절로 만들지 않는다. 고치던 파일은 그대로 둔다.
+- 새 프로젝트 받기: 볼트 `1. Project/`에 폴더가 있고 GitHub에 같은 이름 저장소가 있는데
+  이 PC에 없으면 홈 폴더에 받아 온다 (다른 PC에서 새로 만든 프로젝트가 저절로 온다).
 
     python repo_sync.py            한 번 돌리기 (결과를 화면에 보여 준다)
     python repo_sync.py --dry-run  바꾸지 않고 무엇을 할지만 보기
@@ -12,7 +14,9 @@
 기록: logs/repo-sync.log · 손봐야 할 것: logs/repo-sync-problems.txt (없으면 문제 없음)
 """
 
+import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -32,6 +36,7 @@ HERE = Path(__file__).resolve().parent
 LOG_DIR = HERE / "logs"
 LOG = LOG_DIR / "repo-sync.log"
 PROBLEMS = LOG_DIR / "repo-sync-problems.txt"
+NOT_REPO = LOG_DIR / "repo-sync-not-repo.json"  # GitHub에 없던 볼트 폴더 이름 → 하루 한 번만 다시 묻는다
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 DRY = "--dry-run" in sys.argv
 
@@ -84,6 +89,58 @@ def origin_url(repo):
         return url if code == 0 else ""
     except subprocess.TimeoutExpired:
         return ""
+
+
+def vault_projects():
+    """볼트 1. Project/ 안의 폴더 이름 (볼트 위치는 build_data.py와 같은 규칙)"""
+    if os.environ.get("VAULT_PATH"):
+        vault = Path(os.environ["VAULT_PATH"]).expanduser()
+    elif WINDOWS:
+        vault = Path(r"G:\내 드라이브\ObsidianVault")
+    else:
+        vault = HOME / "ObsidianVault"
+    root = vault / "1. Project"
+    try:
+        return sorted(d.name for d in root.iterdir() if d.is_dir())
+    except OSError:
+        return []
+
+
+def clone_new(have):
+    """볼트에 프로젝트 폴더가 있고 GitHub에 저장소가 있는데 이 PC에 없는 것을 홈 폴더에 받는다.
+    [(이름, 한 일, 문제면 True)]"""
+    try:
+        skip = json.loads(NOT_REPO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        skip = {}
+    now = time.time()
+    out = []
+    for name in vault_projects():
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) or name.lower() in have:
+            continue  # 한글 폴더(저장소 아님) · 이미 있는 것
+        if (HOME / name).exists():
+            continue  # 같은 이름 폴더가 있으면 건드리지 않는다
+        if now - skip.get(name, 0) < 86400:
+            continue
+        url = f"https://github.com/{OWNER}/{name}.git"
+        code, _ = git(HOME, "ls-remote", "-q", url, timeout=60)
+        if code:
+            skip[name] = now
+            continue
+        if DRY:
+            out.append((name, "새 프로젝트 → 받을 예정", False))
+            continue
+        code, msg = git(HOME, "clone", "-q", url, str(HOME / name), timeout=300)
+        if code:
+            out.append((name, f"새 프로젝트 받기 실패: {msg.splitlines()[-1] if msg else code}", True))
+        else:
+            skip.pop(name, None)
+            out.append((name, "새 프로젝트 받음", False))
+    try:
+        NOT_REPO.write_text(json.dumps(skip, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass
+    return out
 
 
 def busy(repo):
@@ -163,8 +220,14 @@ def main():
             except subprocess.TimeoutExpired:
                 return repo, "시간 초과(네트워크 확인)", True
 
+        all_repos = list(repos())
         with ThreadPoolExecutor(max_workers=3) as pool:  # 저장소끼리는 따로라 같이 돌려도 된다
-            results = list(pool.map(one, list(repos())))
+            results = list(pool.map(one, all_repos))
+        try:
+            have = {r.name.lower() for r in all_repos} | {r.resolve().name.lower() for r in all_repos}
+            results += [(HOME / n, what, bad) for n, what, bad in clone_new(have)]
+        except Exception as e:  # 새 프로젝트 받기가 망가져도 동기화는 그대로
+            results.append((HOME / "새 프로젝트 받기", f"오류: {e}", True))
         for repo, what, bad in results:
             if what:
                 line = f"{repo.name}: {what}"

@@ -34,6 +34,9 @@
 | moneylink | https://desktop-usrebh4.tail2e5475.ts.net:8810/ | https://rea.tail2e5475.ts.net:8810/ |
 | skillallabout | https://desktop-usrebh4.tail2e5475.ts.net:8820/ | https://rea.tail2e5475.ts.net:8820/ |
 | templitselec | https://desktop-usrebh4.tail2e5475.ts.net:8030/ | https://rea.tail2e5475.ts.net:8030/ |
+| gitcontrol | https://desktop-usrebh4.tail2e5475.ts.net:8850/ | https://rea.tail2e5475.ts.net:8850/ |
+| stylemake | https://desktop-usrebh4.tail2e5475.ts.net:8851/ | https://rea.tail2e5475.ts.net:8851/ |
+| paseocont | https://desktop-usrebh4.tail2e5475.ts.net:8860/ | https://rea.tail2e5475.ts.net:8860/ |
 | detailpagemaker | http://100.106.67.91:8831/ | http://100.111.110.119:8831/ |
 | makeup | http://100.106.67.91:8841/ | http://100.111.110.119:8841/ |
 | stock | http://100.106.67.91:3001/ | http://100.111.110.119:3001/ |
