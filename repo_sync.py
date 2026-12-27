@@ -254,6 +254,29 @@ def sync(repo):
     return (f"받음 {behind} · 올림 {ahead}" if behind else f"올림 {ahead}"), False
 
 
+def serve_ports():
+    """리눅스: tailscale-serve.sh 의 폰 주소 중 안 열린 것만 연다 (스크립트에 새 줄을 넣으면 다음 동기화 때 열린다)."""
+    if WINDOWS or DRY:
+        return []
+    script = HERE / "tailscale-serve.sh"
+    if not script.is_file():
+        return []
+    m = re.search(r"<<'EOF'\n(.*?)\nEOF", script.read_text(encoding="utf-8"), re.S)
+    want = [ln.split() for ln in (m.group(1).splitlines() if m else []) if len(ln.split()) == 2]
+    r = subprocess.run(["tailscale", "serve", "status", "--json"], stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True, timeout=20)
+    have = set((json.loads(r.stdout or "{}").get("TCP") or {}).keys()) if r.returncode == 0 else set()
+    out = []
+    for https, local in want:
+        if https in have:
+            continue
+        r = subprocess.run(["tailscale", "serve", "--bg", f"--https={https}", f"http://127.0.0.1:{local}"],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+        ok = r.returncode == 0
+        out.append((HOME / f"폰 주소 {https}", "열었어요" if ok else f"못 열었어요: {(r.stderr or r.stdout).strip()[:200]}", not ok))
+    return out
+
+
 def notify(text):
     if WINDOWS:
         return  # 윈도우는 대시보드 카드 · logs/repo-sync-problems.txt 로 본다
@@ -291,6 +314,10 @@ def main():
             results += [(HOME / n, what, bad) for n, what, bad in paseo_register(list(repos()))]
         except Exception as e:  # Paseo 쪽이 망가져도 동기화는 그대로
             results.append((HOME / "Paseo 목록", f"오류: {e}", True))
+        try:
+            results += serve_ports()
+        except Exception as e:  # 폰 주소 열기가 망가져도 동기화는 그대로
+            results.append((HOME / "폰 주소", f"오류: {e}", True))
         if not DRY:
             try:  # 받은 커밋까지 넣어 볼트 「버그 수정 기록」 달력을 다시 만든다 (쓰는 PC에서만)
                 import bug_calendar
