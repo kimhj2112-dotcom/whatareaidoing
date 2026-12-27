@@ -103,8 +103,14 @@ def localize(url):
     return url
 
 
-def phone_url(card):
-    return localize(card_url(card, "폰 주소"))
+# 이 프로젝트들은 어느 PC의 대시보드에서도 카드에 적힌 폰 주소(윈도우 노트북) 그대로 연다.
+# allaboutdeploy: 노트북의 https 8781 주소만 폰에서 열린다고 사용자가 정함 (2026-12-27).
+KEEP_PHONE_URL = {"allaboutdeploy"}
+
+
+def phone_url(card, name=""):
+    url = card_url(card, "폰 주소")
+    return url if name in KEEP_PHONE_URL else localize(url)
 
 
 # 리눅스에서는 adminoneroom이 8777 대신 8778에서 돈다 (start_all.py 참고)
@@ -168,7 +174,7 @@ def read_project(folder):
         "total": total,
         "next": next_task,
         "lastEdited": last_edited(folder),
-        "phoneUrl": phone_url(card),
+        "phoneUrl": phone_url(card, folder.name),
         "pcUrl": pc_url(card),
     }
 
