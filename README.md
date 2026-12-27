@@ -44,7 +44,7 @@
 | reaallabout | http://100.106.67.91:5173/ | http://100.111.110.119:5173/ |
 | myfolder | http://100.106.67.91:5174/ | http://100.111.110.119:5174/ |
 | writebase | http://100.106.67.91:5077/ | http://100.111.110.119:5077/ |
-| allaboutdeploy | http://100.106.67.91:8780/ | http://100.111.110.119:8780/ |
+| allaboutdeploy | https://desktop-usrebh4.tail2e5475.ts.net:8781/ | https://rea.tail2e5475.ts.net:8781/ |
 
 allaboutdeploy는 내 Tailscale 기기에서 PC와 똑같이 전체를 쓴다 (TV로 보기 /tv 는 없앰).
 
