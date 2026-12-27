@@ -10,7 +10,8 @@
 - 프로젝트 카드를 누르면 이 서버가 Paseo에 Claude 에이전트(볼트 폴더)를 연다.
   대화는 Paseo 앱(PC · 폰)에서 이어 간다. 같은 프로젝트를 다시 누르면 새로 만들지 않는다.
 - 📷 할 일 사진 · 문서를 올리면 Claude(`claude -p`)가 읽어 프로젝트별 할 일로 나누고,
-  곧바로 그 프로젝트의 Paseo 대화로 각각 전달한다 (photo_tasks.py). 대화는 auto 모드로
+  곧바로 그 프로젝트의 Paseo 대화로 각각 전달한다 (photo_tasks.py). 리눅스 PC(rea)의 Paseo를 먼저 쓰고,
+  그 프로젝트 워크스페이스(저장소 폴더)에서 연다 — 리눅스 PC에 못 닿으면 이 PC의 Paseo로. 대화는 auto 모드로
   스스로 진행하고, 결제 관련 일만 멈춰서 사용자 승인을 받는다.
 """
 
@@ -42,6 +43,10 @@ HERE = Path(__file__).resolve().parent
 
 AGENT_LABEL = "source=dashboard"  # 대시보드가 만든 Paseo 에이전트 표시
 TASK_MODE = "auto"  # 사진 · 문서로 보낸 할 일: Claude auto 모드로 스스로 진행 (결제만 승인 — photo_tasks.APPROVAL_RULE)
+# 사진 · 문서로 보낸 할 일은 리눅스 PC(rea)의 Paseo에서 먼저 돈다 — 그 프로젝트 워크스페이스(저장소 폴더)에서.
+# 리눅스 PC에서는 이 PC 데몬(None), 윈도우 PC에서는 Tailscale로 리눅스 데몬에 붙는다.
+# 다른 주소를 쓰려면 환경변수 TASK_PASEO_HOST, 리눅스 PC에 못 닿으면 이 PC의 Paseo로 보낸다.
+TASK_HOST = os.environ.get("TASK_PASEO_HOST") or ("wss://rea.tail2e5475.ts.net:6767" if os.name == "nt" else None)
 
 
 def find_paseo():
@@ -55,8 +60,8 @@ def find_paseo():
     return [exe] if exe else None
 
 
-def paseo(args, timeout=60):
-    """paseo 명령을 돌리고 JSON 결과를 돌려준다."""
+def paseo(args, timeout=60, host=None):
+    """paseo 명령을 돌리고 JSON 결과를 돌려준다. host가 있으면 그 PC의 Paseo 데몬에 붙는다."""
     base = find_paseo()
     if not base:
         raise RuntimeError("Paseo CLI가 없어요. (npm install -g @getpaseo/cli)")
@@ -65,7 +70,7 @@ def paseo(args, timeout=60):
     env = {k: v for k, v in os.environ.items()
            if k not in ("PASEO_AGENT_ID", "PASEO_WORKSPACE_ID", "PASEO_AGENT_CWD")}
     r = subprocess.run(
-        base + args + ["--json"], capture_output=True, text=True, encoding="utf-8", env=env,
+        base + args + ["--json"] + (["--host", host] if host else []), capture_output=True, text=True, encoding="utf-8", env=env,
         errors="replace", timeout=timeout,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
@@ -93,20 +98,39 @@ def project_names():
     return sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
 
 
-def find_agent(title):
+def find_agent(title, host=None):
     """대시보드가 연 Paseo 에이전트 중 제목이 같은 것 (없으면 None)"""
-    for agent in paseo(["ls", "-g", "--label", AGENT_LABEL]):
+    for agent in paseo(["ls", "-g", "--label", AGENT_LABEL], host=host):
         if agent.get("name") == title:
             return agent
     return None
 
 
-def start_agent(name, prompt, mode="default"):
+def start_agent(name, prompt, mode="default", host=None, cwd=None):
     paseo([
         "run", "--no-wait", "--provider", "claude", "--mode", mode,
-        "--title", agent_title(name), "--label", AGENT_LABEL, "--cwd", str(Path(build_data.VAULT)),
+        "--title", agent_title(name), "--label", AGENT_LABEL, "--cwd", cwd or str(Path(build_data.VAULT)),
         prompt,
-    ], timeout=120)
+    ], timeout=120, host=host)
+
+
+REPO_OF = {"프로젝트 대시보드": "whatareaidoing"}  # 볼트 폴더 이름과 저장소 이름이 다른 프로젝트
+
+
+def task_place(name, host):
+    """할 일을 돌릴 곳: (저장소 폴더, 볼트 폴더) — 그 PC의 Paseo 워크스페이스 목록에서 찾는다.
+    프로젝트 이름과 같은 워크스페이스(Paseo 프로젝트)가 있으면 그 폴더, 없으면 볼트 폴더."""
+    name = REPO_OF.get(name, name)
+    spaces = paseo(["workspace", "ls"], timeout=60, host=host) or []
+    vault = next((w["cwd"] for w in spaces if w.get("project") == "ObsidianVault" and w.get("cwd")), None)
+    if not vault:
+        vault = str(Path(build_data.VAULT)) if not host else None
+    def tail(path):
+        return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1].lower()
+    repo = next((w["cwd"] for w in spaces
+                 if w.get("cwd") and (str(w.get("project", "")).lower() == name.lower() or tail(w["cwd"]) == name.lower())
+                 and "/.paseo/" not in w["cwd"].replace("\\", "/")), None)
+    return repo, vault
 
 
 def open_paseo(name):
@@ -123,28 +147,49 @@ def open_paseo(name):
 
 
 def send_tasks(name, tasks):
-    """할 일 목록을 그 프로젝트의 Paseo 대화로 보낸다. 대화가 있으면 거기에 이어서
-    (돌고 있으면 끝난 뒤 차례로), 없으면 새로 연다. (성공 여부, 메시지)"""
+    """할 일 목록을 그 프로젝트의 Paseo 대화로 보낸다. 리눅스 PC(TASK_HOST)를 먼저 쓰고,
+    닿지 않으면 이 PC의 Paseo로 보낸다. 대화가 있으면 거기에 이어서(돌고 있으면 끝난 뒤 차례로),
+    없으면 그 프로젝트 워크스페이스(저장소 폴더)에서 새로 연다. (성공 여부, 메시지)"""
     if name not in project_names():
         return False, f"「{name}」 — 그런 프로젝트 폴더가 없어요."
     tasks = [t.strip() for t in tasks if t and t.strip()]
     if not tasks:
         return False, f"「{name}」 — 보낼 할 일이 없어요."
-    folder = Path(build_data.PROJECT_DIR) / name
-    agent = find_agent(agent_title(name))
+    hosts = [TASK_HOST, None] if TASK_HOST else [None]
+    error = None
+    for host in hosts:
+        where = "리눅스 PC" if host else ("이 PC" if os.name == "nt" else "리눅스 PC(이 PC)")
+        try:
+            ok, msg = send_tasks_to(name, tasks, host)
+            note = " (리눅스 PC에 닿지 못해 이 PC로)" if error else ""
+            return ok, f"{where} · {msg}{note}"
+        except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as e:
+            error = e
+    raise RuntimeError(str(error))
+
+
+def send_tasks_to(name, tasks, host):
+    repo, vault = task_place(name, host)
+    vault_root = Path(vault) if vault else Path(build_data.VAULT)
+    folder = (vault_root / build_data.PROJECT_DIR / name).as_posix() if host else str(vault_root / build_data.PROJECT_DIR / name)
+    vault_md = (vault_root / "CLAUDE.md").as_posix() if host else str(vault_root / "CLAUDE.md")
+    agent = find_agent(agent_title(name), host)
     if agent:
         try:
             try:  # 카드로 연 대화(default 모드)도 자동 진행으로 바꾼다
-                paseo(["agent", "mode", agent["id"], TASK_MODE], timeout=60)
+                paseo(["agent", "mode", agent["id"], TASK_MODE], timeout=60, host=host)
             except (RuntimeError, ValueError):
                 pass  # 닫힌 대화 등 — 보내기에서 다시 판단
             paseo(["send", "--no-wait", "--behavior", "queue", agent["id"],
-                   photo_tasks.task_prompt(name, folder, tasks, first=False)], timeout=120)
+                   photo_tasks.task_prompt(name, folder, tasks, first=False, vault_md=vault_md, repo=repo)],
+                  timeout=120, host=host)
             return True, f"「{name}」 열려 있던 대화에 {len(tasks)}개 보냈어요."
         except RuntimeError:
             pass  # 닫혀서 이어 붙일 수 없는 대화 → 새로 연다
-    start_agent(name, photo_tasks.task_prompt(name, folder, tasks, first=True), mode=TASK_MODE)
-    return True, f"「{name}」 새 대화를 열고 {len(tasks)}개 보냈어요."
+    start_agent(name, photo_tasks.task_prompt(name, folder, tasks, first=True, vault_md=vault_md, repo=repo),
+                mode=TASK_MODE, host=host, cwd=repo or vault)
+    place = f"워크스페이스 {repo}" if repo else "볼트 폴더"
+    return True, f"「{name}」 새 대화({place})를 열고 {len(tasks)}개 보냈어요."
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

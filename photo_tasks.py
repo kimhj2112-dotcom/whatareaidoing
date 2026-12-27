@@ -175,14 +175,16 @@ APPROVAL_RULE = (
 )
 
 
-def task_prompt(name, folder, tasks, first):
+def task_prompt(name, folder, tasks, first, vault_md="볼트의 CLAUDE.md", repo=None):
     """그 프로젝트의 Claude 대화에 보낼 말"""
     lines = "\n".join(f"{i}. {t}" for i, t in enumerate(tasks, 1))
     head = (
         f"옵시디언 프로젝트 「{name}」 할 일이야 (내가 올린 할 일 사진 · 문서에서 옮김).\n"
-        f"폴더: {folder}\n"
+        f"노트 폴더: {folder}\n"
     )
+    if repo:
+        head += f"저장소(지금 작업 폴더): {repo}\n"
     if first:
-        head += ("먼저 볼트의 CLAUDE.md와 이 폴더의 _카드.md · 할 일.md · 가장 최근 진행 기록을 읽고 "
+        head += (f"먼저 {vault_md}와 노트 폴더의 _카드.md · 할 일.md · 가장 최근 진행 기록을 읽고 "
                  "작업할 저장소와 지금 상태를 확인해.\n")
     return head + "\n" + lines + "\n\n" + APPROVAL_RULE
