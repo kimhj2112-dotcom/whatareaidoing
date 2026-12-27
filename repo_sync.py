@@ -291,6 +291,12 @@ def main():
             results += [(HOME / n, what, bad) for n, what, bad in paseo_register(list(repos()))]
         except Exception as e:  # Paseo 쪽이 망가져도 동기화는 그대로
             results.append((HOME / "Paseo 목록", f"오류: {e}", True))
+        if not DRY:
+            try:  # 받은 커밋까지 넣어 볼트 「버그 수정 기록」 달력을 다시 만든다 (쓰는 PC에서만)
+                import bug_calendar
+                bug_calendar.run(quiet=True)
+            except Exception as e:  # 달력이 망가져도 동기화는 그대로
+                results.append((HOME / "버그 수정 달력", f"오류: {e}", True))
         for repo, what, bad in results:
             if what:
                 line = f"{repo.name}: {what}"
