@@ -44,9 +44,9 @@
 | reaallabout | http://100.106.67.91:5173/ | http://100.111.110.119:5173/ |
 | myfolder | http://100.106.67.91:5174/ | http://100.111.110.119:5174/ |
 | writebase | http://100.106.67.91:5077/ | http://100.111.110.119:5077/ |
-| allaboutdeploy | http://100.106.67.91:8780/tv | http://100.111.110.119:8780/tv |
+| allaboutdeploy | http://100.106.67.91:8780/ | http://100.111.110.119:8780/ |
 
-allaboutdeploy는 보기 전용 — 올리기 같은 작업은 PC에서만.
+allaboutdeploy는 내 Tailscale 기기에서 PC와 똑같이 전체를 쓴다 (TV로 보기 /tv 는 없앰).
 
 카드의 📱 · 💻 링크는 `_카드.md`에 윈도우 PC 주소로 적혀 있어도, 대시보드가 도는 PC의 Tailscale 주소로 바뀌어 나온다(`build_data.py`의 `localize`). 2026-12-21 리눅스 PC에서 링크 42개 모두 응답 확인(motionzip은 저장소를 받은 뒤 확인).
 
