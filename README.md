@@ -38,6 +38,7 @@
 | stylemake | https://desktop-usrebh4.tail2e5475.ts.net:8851/ | https://rea.tail2e5475.ts.net:8851/ |
 | paseocont | https://desktop-usrebh4.tail2e5475.ts.net:8860/ | https://rea.tail2e5475.ts.net:8860/ |
 | settingcom | https://desktop-usrebh4.tail2e5475.ts.net:8870/ | https://rea.tail2e5475.ts.net:8870/ |
+| freesearch | https://desktop-usrebh4.tail2e5475.ts.net:8880/ | https://rea.tail2e5475.ts.net:8880/ |
 | detailpagemaker | http://100.106.67.91:8831/ | http://100.111.110.119:8831/ |
 | makeup | http://100.106.67.91:8841/ | http://100.111.110.119:8841/ |
 | stock | http://100.106.67.91:3001/ | http://100.111.110.119:3001/ |
