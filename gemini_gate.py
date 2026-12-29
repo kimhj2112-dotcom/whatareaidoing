@@ -225,7 +225,7 @@ def revoke(rid):
 
 COPIES = [  # (저장소, 그 안의 자리)
     ("makemusic", "studio"), ("makelong", "tools"), ("allaboutdeploy", "."), ("writebase", "collectors"),
-    ("projectmerge", "tools"), ("companyagent", "tools"), ("higsmake", "tools"), ("writebetter", "tools"), ("stylemake", "."),
+    ("projectmerge", "tools"), ("companyagent", "tools"), ("higsmake", "tools"), ("writebetter", "tools"), ("stylemake", "."), ("freesearch", "."),
 ]
 
 if __name__ == "__main__" and "--copy" in sys.argv:

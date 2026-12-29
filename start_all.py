@@ -58,6 +58,7 @@ SITES = [
     ("stylemake", 8851, "stylemake", "python server.py --no-browser", {}),  # 127.0.0.1만, 폰은 https 8851
     ("paseocont", 8860, "paseocont", "python server.py", {}),  # 127.0.0.1만, 폰은 https 8860
     ("업무분석", 8790, "업무분석", "python server.py", {}),  # 교통사건 검토 — 127.0.0.1만, 폰은 https 8790
+    ("freesearch", 8880, "freesearch", "python server.py", {}),  # AI 툴 무료 행사 · 특가 — 127.0.0.1만
     ("settingcom", 8870, "settingcom", "python server.py --no-browser", {}),  # 두 PC 설정 지도 — 127.0.0.1만, 폰은 https 8870
 ]
 
