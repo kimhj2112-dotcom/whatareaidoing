@@ -23,10 +23,12 @@ flock -n 9 || { echo "이미 동기화 중이에요."; exit 0; }
 
 [ -d "$LOCAL" ] || { echo "볼트 폴더가 없어요: $LOCAL"; exit 1; }
 
+# --fast-list: 폴더마다 따로 묻지 않고 목록을 한 번에 받는다 (드라이브 요청 제한에 걸려 15분을 넘기면 강제로 끊기고 --resync가 필요해진다)
 echo "===== $(date '+%F %T') $*" >>"$LOG"
 rclone bisync "$LOCAL" "$REMOTE" \
   --filters-file "$PWD/vault-sync-filters.txt" \
   --drive-skip-gdocs \
+  --fast-list \
   --max-delete 20 \
   --log-file "$LOG" --log-level NOTICE \
   "$@"
