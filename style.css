@@ -546,7 +546,7 @@ body {
 }
 
 /* ==========================================================================
-   프로젝트 카드 → Claude Code 열기
+   프로젝트 카드 → 사이트 열기 (웹 화면이 없으면 Claude 대화)
    제미나이 추천 조합 (볼트 「클릭 효과 추천(제미나이)」)
    - 평소(hover · 키보드 포커스): 3번 파란 테두리 + 5번 ↗ 화살표
    - 누르는 순간 0.3초: 1번 눌림 + 2번 상단 파란 빔 (+ ↗가 날아감)
@@ -610,6 +610,12 @@ body {
   white-space: nowrap;
 }
 
+.paseo-btn {
+  font-family: inherit;
+  background: none;
+  cursor: pointer;
+}
+
 .phone-link:hover,
 .phone-link:focus-visible {
   color: var(--text-primary);
@@ -619,6 +625,7 @@ body {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
+  white-space: nowrap;
   transition: color 0.2s ease;
 }
 

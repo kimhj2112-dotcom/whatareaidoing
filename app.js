@@ -59,18 +59,16 @@ function getStatusInfo(symbol) {
   }
 }
 
-// 카드의 사이트 링크: PC에서 보면 PC 주소, 폰(Tailscale)에서 보면 폰 주소
+// 카드를 누르면 여는 사이트: PC에서 보면 PC 주소, 폰(Tailscale)에서 보면 폰 주소. 웹 화면이 없으면 빈칸
 const ON_PC = ['127.0.0.1', 'localhost'].includes(location.hostname);
-function siteLink(project) {
-  const url = ON_PC ? (project.pcUrl || project.phoneUrl) : project.phoneUrl;
-  if (!url) return '';
-  const label = ON_PC && project.pcUrl ? '💻 PC 주소' : '📱 폰 주소';
-  return `<a class="phone-link" href="${escapeHTML(url)}" target="_blank" rel="noopener" title="${escapeHTML(url)}">${label}</a>`;
+function siteOf(project) {
+  const url = (ON_PC && project.pcUrl) || project.phoneUrl || '';
+  return { url, label: ON_PC && project.pcUrl ? '💻 PC 주소' : '📱 폰 주소' };
 }
 
 // ==========================================================================
-// 2-1. 프로젝트 카드 → Paseo의 Claude 대화
-//   카드를 누르면 serve.py(POST /open)가 Paseo에 Claude 에이전트를 볼트 폴더에서 연다.
+// 2-1. 카드의 「Claude 대화」 버튼 (웹 화면이 없는 프로젝트는 카드 자체) → Paseo의 Claude 대화
+//   누르면 serve.py(POST /open)가 Paseo에 Claude 에이전트를 볼트 폴더에서 연다.
 //   - 대화는 Paseo 앱(PC · 폰)에서 이어 간다. 폰에서 대시보드를 눌러도 PC에서 돈다
 //   - 같은 프로젝트를 다시 누르면 새로 만들지 않고 이미 연 대화를 알려 준다
 // ==========================================================================
@@ -150,12 +148,15 @@ function renderDashboard(data) {
     const suggestionClass = project.dueIsSuggestion ? 'is-suggestion' : '';
     const overdueClass = dday.isOverdue ? 'is-overdue' : '';
     const dueSuffix = project.dueIsSuggestion ? ' (제안)' : '';
+    const site = siteOf(project);
+    const hint = site.url ? site.label : 'Paseo · Claude에서 열기';
 
     return `
       <article class="project-card is-link" role="link" tabindex="0"
         data-project="${escapeHTML(project.name)}"
-        title="클릭하면 Paseo에 Claude 대화가 열려요"
-        aria-label="${escapeHTML(project.name)} — Paseo의 Claude에서 열기">
+        data-url="${escapeHTML(site.url)}"
+        title="${site.url ? escapeHTML(site.url) : '웹 화면이 없어서 Paseo에 Claude 대화가 열려요'}"
+        aria-label="${escapeHTML(project.name)} — ${hint}">
         <div class="project-top">
           <div class="project-title-row">
             <h3 class="project-name">${escapeHTML(project.name)}</h3>
@@ -182,8 +183,8 @@ function renderDashboard(data) {
             <span>${project.next ? escapeHTML(project.next) : (project.total ? '할 일 모두 끝' : '할 일 노트 없음')}</span>
           </div>
           <div class="card-bottom-row">
-            <span class="open-hint">Paseo · Claude에서 열기 <span class="launch-arrow" aria-hidden="true">↗</span></span>
-            ${siteLink(project)}
+            <span class="open-hint">${hint} <span class="launch-arrow" aria-hidden="true">↗</span></span>
+            ${site.url ? '<button type="button" class="phone-link paseo-btn" title="Paseo에 Claude 대화를 열어요">💬 Claude 대화</button>' : ''}
             <span class="last-edited">마지막 노트 수정: ${escapeHTML(project.lastEdited)}</span>
           </div>
         </div>
@@ -317,12 +318,23 @@ async function showGeminiBanner() {
   } catch (e) { /* 옛 serve.py면 조용히 넘어간다 */ }
 }
 
-// 카드 클릭 / Enter · Space → Paseo의 Claude 대화
-// 누르는 순간 효과(눌림 + 상단 빔)를 보여 주는 동안 serve.py에 대화를 열어 달라고 한다
+// 카드 클릭 / Enter · Space → 그 프로젝트 사이트를 새 창으로 (웹 화면이 없으면 Paseo의 Claude 대화)
+// 누르는 순간 효과(눌림 + 상단 빔)를 잠깐 보여 준다
 const OPEN_DELAY_MS = 300;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function openCard(card) {
+  if (!card || card.classList.contains('is-opening')) return;
+  if (!card.dataset.url) {
+    openChat(card);
+    return;
+  }
+  card.classList.add('is-opening');
+  window.open(card.dataset.url, '_blank', 'noopener'); // 누른 순간 바로 열어야 폰에서 팝업으로 막히지 않는다
+  setTimeout(() => card.classList.remove('is-opening'), reduceMotion.matches ? 0 : OPEN_DELAY_MS);
+}
+
+function openChat(card) {
   if (!card || card.classList.contains('is-opening')) return;
   card.classList.add('is-opening');
   showToast('Paseo에 Claude 대화를 여는 중…');
@@ -334,7 +346,12 @@ function openCard(card) {
 }
 
 document.addEventListener('click', (e) => {
-  if (e.target.closest('.phone-link')) return; // 폰 주소 링크는 그 사이트만 연다
+  const chat = e.target.closest('.paseo-btn');
+  if (chat) {
+    openChat(chat.closest('.project-card'));
+    return;
+  }
+  if (e.target.closest('.phone-link')) return; // 결제 승인 알림 등은 그 링크만 연다
   openCard(e.target.closest('.project-card.is-link'));
 });
 
